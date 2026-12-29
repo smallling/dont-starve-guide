@@ -66,7 +66,8 @@ local function site(state, lang)
     return card
 end
 
-local base = { "site", "firepit", "researchlab", "cookpot", "researchlab2", "icebox", "lightning_rod", "firesuppressor" }
+local base = { "site", "firepit", "researchlab", "cookpot", "researchlab2", "icebox", "lightning_rod", "firesuppressor",
+    "treasurechest", "meatrack", "birdcage", "beebox", "tent", "chiminea", "sandbag_item" }
 local function available(state, ids)
     local pages = {}
     for _, id in ipairs(ids) do

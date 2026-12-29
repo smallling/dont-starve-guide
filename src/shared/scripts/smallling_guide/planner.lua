@@ -20,8 +20,11 @@ M.pages = {
 }
 
 local function manual(state, lang, index)
-    local items = { "axe", "pickaxe", "researchlab", "backpack", "torch", "campfire", "rope", "boards", "cutstone" }
-    if craft.available(state, "transistor") then items[#items + 1] = "transistor" end
+    local items = { "axe", "pickaxe", "researchlab", "backpack", "torch", "campfire" }
+    for _, key in ipairs({ "rope", "boards", "cutstone", "papyrus", "hammer", "shovel", "razor", "trap",
+        "bugnet", "fishingrod", "sewing_kit", "bedroll_straw", "boat_repair_kit", "transistor" }) do
+        if craft.available(state, key) then items[#items + 1] = key end
+    end
     local id = items[index] or items[1]
     if index > 6 and items[index] then return craft.card(state, lang, id), #items end
     local title, hint, _, card = new_opening(lang)(state.stock, state.phase, state.lit, id)
@@ -95,8 +98,8 @@ function M.view(state, lang, page, index, auto)
         -- The preferred resource may be outside the camera. Still point out
         -- another visible shortage, but never a stack the player already has.
         if not card.footer then
-            for _, row in ipairs(card.rows) do
-                if row.key and row.key ~= card.target and row.have < row.need then
+            for _, row in ipairs(card.gather or card.rows) do
+                if row.key and row.key ~= card.target and (row.have or 0) < row.need then
                     card.footer = nearby.locate(state.nearby, row.key, lang, state.stock)
                     if card.footer then break end
                 end

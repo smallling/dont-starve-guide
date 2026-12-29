@@ -69,7 +69,10 @@ function M.threat(state)
 end
 
 function M.combat(state, lang, index)
-    local gear = { "spear", "armorwood", "footballhat" }
+    local gear = {}
+    for _, id in ipairs({ "spear", "armorwood", "footballhat", "armorgrass", "hambat", "healingsalve", "bandage" }) do
+        if craft.available(state, id) then gear[#gear + 1] = id end
+    end
     local pages = {}
     for _, boss in ipairs(bosses) do
         if not boss[6] or state.edition == "dst" then pages[#pages + 1] = boss end

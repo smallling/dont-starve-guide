@@ -1,5 +1,6 @@
 -- For edition/DLC-dependent recipes read the active game's ingredient list first.
 local list = require("smallling_guide/checklist")
+local safe = require("smallling_guide/compat")
 local M = {}
 
 local plans = {
@@ -23,6 +24,37 @@ local plans = {
     boards = { "木板", "Boards", 1, { { "log", 4 } } },
     cutstone = { "石砖", "Cut stone", 1, { { "rocks", 3 } } },
     transistor = { "电子元件", "Electrical doodad", 1, { { "goldnugget", 2 }, { "cutstone", 1 } } },
+    papyrus = { "莎草纸", "Papyrus", 1, { { "cutreeds", 4 } } },
+    hammer = { "锤子", "Hammer", 0, { { "twigs", 3 }, { "rocks", 3 }, { "cutgrass", 6 } } },
+    shovel = { "铲子", "Shovel", 1, { { "twigs", 2 }, { "flint", 2 } } },
+    razor = { "剃刀", "Razor", 1, { { "twigs", 2 }, { "flint", 2 } } },
+    trap = { "陷阱", "Trap", 0, { { "twigs", 2 }, { "cutgrass", 6 } } },
+    bugnet = { "捕虫网", "Bug net", 1, { { "twigs", 4 }, { "silk", 2 }, { "rope", 1 } } },
+    fishingrod = { "钓竿", "Fishing rod", 1, { { "twigs", 2 }, { "silk", 2 } } },
+    sewing_kit = { "针线包", "Sewing kit", 2, { { "log", 1 }, { "silk", 8 }, { "houndstooth", 2 } } },
+    treasurechest = { "木箱", "Chest", 1, { { "boards", 3 } } },
+    meatrack = { "晾肉架", "Drying rack", 1, { { "twigs", 3 }, { "charcoal", 2 }, { "rope", 3 } } },
+    birdcage = { "鸟笼", "Birdcage", 2, { { "papyrus", 2 }, { "goldnugget", 6 }, { "seeds", 2 } } },
+    beebox = { "蜂箱", "Bee box", 2, { { "boards", 2 }, { "honeycomb", 1 }, { "bee", 4 } } },
+    tent = { "帐篷", "Tent", 2, { { "silk", 6 }, { "twigs", 4 }, { "rope", 3 } } },
+    bedroll_straw = { "草席卷", "Straw roll", 1, { { "cutgrass", 6 }, { "rope", 1 } } },
+    healingsalve = { "治疗药膏", "Healing salve", 1, { { "ash", 2 }, { "rocks", 1 }, { "spidergland", 1 } } },
+    bandage = { "蜂蜜药膏", "Honey poultice", 2, { { "papyrus", 1 }, { "honey", 2 } } },
+    hambat = { "火腿棒", "Ham bat", 2, { { "pigskin", 1 }, { "twigs", 2 }, { "meat", 2 } } },
+    armorgrass = { "草甲", "Grass suit", 0, { { "cutgrass", 10 }, { "twigs", 2 } } },
+    minerhat = { "矿工帽", "Miner hat", 2, { { "strawhat", 1 }, { "goldnugget", 1 }, { "fireflies", 1 } } },
+    molehat = { "鼹鼠帽", "Moggles", 2, { { "mole", 2 }, { "transistor", 2 }, { "wormlight", 1 } } },
+    raincoat = { "雨衣", "Rain coat", 1, { { "tentaclespots", 2 }, { "rope", 2 }, { "boneshard", 2 } } },
+    rainhat = { "雨帽", "Rain hat", 2, { { "mole", 2 }, { "strawhat", 1 }, { "boneshard", 1 } } },
+    eyebrellahat = { "眼球伞", "Eyebrella", 2, { { "deerclops_eyeball", 1 }, { "twigs", 15 }, { "boneshard", 4 } } },
+    beefalohat = { "牛角帽", "Beefalo hat", 1, { { "beefalowool", 8 }, { "horn", 1 } } },
+    earmuffshat = { "兔耳罩", "Earmuffs", 0, { { "rabbit", 2 }, { "twigs", 1 } } },
+    coldfirepit = { "吸热火坑", "Endothermic pit", 2, { { "nitre", 2 }, { "cutstone", 4 }, { "transistor", 2 } } },
+    icehat = { "冰帽", "Ice cube", 2, { { "transistor", 2 }, { "rope", 4 }, { "ice", 10 } } },
+    -- Only list the DLC-specific pages when a live recipe is available.
+    chiminea = { "石灰石火炉", "Chiminea", 1 }, sandbag_item = { "沙袋", "Sandbag", 2 },
+    boat_repair_kit = { "修船工具", "Boat repair kit", 1 },
+    pithhat = { "软木帽", "Pith hat", 1 }, gasmaskhat = { "防毒面具", "Gas mask", 1 },
 }
 local classic = {
     researchlab2 = { { "boards", 4 }, { "cutstone", 2 }, { "goldnugget", 6 } },
@@ -31,6 +63,23 @@ local classic = {
 }
 
 local sources = {
+    cutreeds = { "去沼泽边缘采芦苇，小心地上的触手。", "Pick reeds at the marsh edge. Watch for tentacles." },
+    ash = { "在远离建筑的空地烧一小份草，熄灭后收集灰烬。", "Burn a tuft of cut grass away from camp. Collect the ashes." },
+    spidergland = { "小心引出落单的蜘蛛，击败后寻找蜘蛛腺体。", "Lure out single spiders and check for glands after the fight." },
+    honey = { "穿养蜂帽，在安全时收取蜂箱的蜂蜜。", "Wear a beekeeper hat and harvest a bee box when safe." },
+    bee = { "用捕虫网捕捉普通蜜蜂，避开杀人蜂。", "Catch ordinary bees with a bug net. Avoid killer bees." },
+    honeycomb = { "准备护甲，清理野蜂巢后捡起蜂巢材料。", "Wear protection and collect honeycomb after clearing a wild hive." },
+    fireflies = { "夜间带上照明，用捕虫网捕捉萤火虫。", "Bring light and catch fireflies with a bug net at night." },
+    seeds = { "留意鸟飞走后掉在地上的种子。", "Look for seeds on the ground after birds fly away." },
+    houndstooth = { "猎犬袭击后，在安全时检查掉落物。", "Check for teeth once a hound attack is over." },
+    meat = { "准备生大肉。小肉或怪物肉不能替代。", "Use raw meat. Morsels and monster meat cannot replace it here." },
+    boneshard = { "用锤子敲碎地上的骸骨。", "Break a skeleton with a hammer." },
+    rabbit = { "在兔洞附近放陷阱，留两只活兔。", "Set traps by rabbit holes and keep two live rabbits." },
+    mole = { "用矿石引出鼹鼠，再用锤子击晕。", "Lure moleworms with minerals and stun them with a hammer." },
+    wormlight = { "地下发光的诱饵可能引来洞穴蠕虫，先备好护甲。", "Prepare armor before taking glowing bait from a depth worm." },
+    horn = { "牛角来自皮弗娄牛。先引开落单的牛，避开牛群。", "Horns can drop from beefalo. Draw one away from the herd." },
+    tentaclespots = { "沼泽触手会掉落触手皮。可等其他生物交战后再靠近。", "Tentacles can drop spots. Wait for a fight to finish before collecting." },
+    deerclops_eyeball = { "击败独眼巨鹿后保留眼球，用于制作眼球伞。", "Save the eye from Deerclops for an eyebrella." },
     log = { "用斧头砍树，捡起木头。", "Chop a tree and collect logs." },
     goldnugget = { "用镐子开采带金色纹路的矿石。", "Mine a boulder with gold veins." },
     rocks = { "捡石头，或用镐子开采巨石。", "Pick up rocks or mine boulders." },
@@ -48,21 +97,78 @@ local sources = {
     lightbulb = { "带备用火把进洞，采摘荧光花。", "Bring a spare torch underground and pick light flowers." },
 }
 
+local advanced = { coldfire = true, coldfirepit = true, icehat = true, molehat = true, firesuppressor = true,
+    rainhat = true, raincoat = true, eyebrellahat = true, transistor = true }
 function M.available(state, id)
+    if not plans[id] then return false end
     if state.stock.recipe then return state.stock.recipe(id) ~= nil end
-    return not (state.two_seasons and (id == "coldfire" or id == "firesuppressor" or id == "transistor"))
+    return plans[id][4] ~= nil and not (state.two_seasons and advanced[id])
 end
 
 local function ingredients(state, id)
     local plan = plans[id]
     local fallback = (state.two_seasons and classic[id]) or plan[4]
-    return list.ingredients(state.stock, id, fallback, plan[3])
+    local tech = plan[3]
+    if state.edition == "ds" then
+        if id == "hammer" then fallback = { { "twigs", 3 }, { "rocks", 3 }, { "rope", 2 } } end
+        if id == "hammer" or id == "strawhat" or id == "earmuffshat" or id == "beebox" then tech = 1 end
+    end
+    return list.ingredients(state.stock, id, fallback, tech)
+end
+
+-- Spend each stack only once, including cut stone shared by an engine and its
+-- electrical doodads. Only expand familiar, non-perishable refinements.
+local refined = { boards = true, rope = true, cutstone = true, papyrus = true, transistor = true }
+local function shopping(state, card, lang)
+    local stock, left, path, amounts, order = state.stock, {}, {}, {}, {}
+    local first
+    local function spend(key, need)
+        if path[key] then return false end
+        local have = left[key] or list.have(stock, key)
+        if have >= need then left[key] = have - need; return true end
+        local short = need - have
+        left[key] = 0
+        if not refined[key] then
+            if not amounts[key] then order[#order + 1] = key end
+            amounts[key] = (amounts[key] or 0) + short
+            return true
+        end
+        local parts, _, yield = ingredients(state, key)
+        if yield == nil then yield = 1 end
+        if not parts or not safe.amount(yield) or yield < 1 then return false end
+        local times = math.ceil(short / yield)
+        left[key] = times * yield - short
+        path[key] = true
+        for _, part in ipairs(parts) do
+            local n = times * list.required(stock, part[2])
+            if not safe.amount(n) or n > 9999 or not spend(part[1], n) then return false end
+        end
+        path[key] = nil
+        first = first or key
+        return true
+    end
+    for _, row in ipairs(card.rows) do
+        if not spend(row.key, row.need) then return end
+    end
+    if not first or #order > 5 then return end
+    local names, en = {}, lang == "en"
+    card.gather, card.target = {}, order[1]
+    for _, key in ipairs(order) do
+        names[#names + 1] = list.label(key, lang) .. " x" .. amounts[key]
+        card.gather[#card.gather + 1] = { key = key, need = amounts[key] }
+    end
+    local step = list.label(first, lang)
+    if not card.target then
+        return en and ("Raw materials ready. Refine " .. step .. " first.") or ("原料已齐，先精炼" .. step .. "。")
+    end
+    if en then return "Gather " .. table.concat(names, ", ") .. ". Refine " .. step .. " first." end
+    return "算上精炼，还需" .. table.concat(names, "、") .. "。先精炼" .. step .. "。"
 end
 
 local function get_hint(state, key, lang)
     local index = lang == "en" and 2 or 1
     if sources[key] then return sources[key][index] end
-    if plans[key] then
+    if refined[key] then
         local parts = ingredients(state, key)
         if parts then
             local amounts = {}
@@ -98,7 +204,7 @@ function M.card(state, lang, id)
         end
     end
     if card.target then
-        card.hint = get_hint(state, card.target, lang)
+        card.hint = shopping(state, card, lang) or get_hint(state, card.target, lang)
     elseif locked then
         card.hint = en and "Materials ready. Go to the station to prototype it." or "材料已齐。靠近科技设备解锁制作。"
     else

@@ -10,7 +10,17 @@ local names = {
     papyrus = { "莎草纸", "Papyrus" }, nitre = { "硝石", "Nitre" },
     cutreeds = { "芦苇", "Reeds" }, ice = { "冰", "Ice" }, petals = { "花瓣", "Petals" },
     lightbulb = { "荧光果", "Light bulbs" }, pickaxe = { "镐子", "Pickaxe" },
-    honey = { "蜂蜜", "Honey" },
+    honey = { "蜂蜜", "Honey" }, honeycomb = { "蜂巢", "Honeycomb" },
+    ash = { "灰烬", "Ashes" }, spidergland = { "蜘蛛腺体", "Spider gland" },
+    seeds = { "种子", "Seeds" }, bee = { "蜜蜂", "Bee" }, fireflies = { "萤火虫", "Fireflies" },
+    houndstooth = { "犬牙", "Hound tooth" }, strawhat = { "草帽", "Straw hat" },
+    mole = { "鼹鼠", "Moleworm" }, wormlight = { "发光浆果", "Glow berry" },
+    boneshard = { "骨头碎片", "Bone shards" }, tentaclespots = { "触手皮", "Spots" },
+    deerclops_eyeball = { "巨鹿眼球", "Eyeball" }, horn = { "牛角", "Horn" },
+    rabbit = { "兔子", "Rabbit" }, sand = { "沙子", "Sand" }, limestone = { "石灰岩", "Limestone" },
+    bamboo = { "竹子", "Bamboo" }, vine = { "藤蔓", "Vine" }, palmleaf = { "椰树叶", "Palm leaf" },
+    cloth = { "布", "Cloth" }, cork = { "软木", "Cork" }, netting = { "蚊帐", "Netting" },
+    snakeskin = { "蛇皮", "Snakeskin" }, stinger = { "蜂刺", "Stinger" },
     berries = { "浆果", "Berries" }, berries_cooked = { "烤浆果", "Roasted berries" },
     carrot = { "胡萝卜", "Carrots" }, carrot_cooked = { "烤胡萝卜", "Roast carrots" },
     monstermeat = { "怪物肉", "Monster meat" }, cookedmonstermeat = { "烤怪物肉", "Cooked monster" },
@@ -79,7 +89,7 @@ function M.ingredients(stock, id, standard, tech)
         seen[part.type] = true
     end
     local level = type(recipe.level) == "table" and recipe.level.SCIENCE
-    return needs, safe.amount(level) and level or tech
+    return needs, safe.amount(level) and level or tech, recipe.numtogive
 end
 
 function M.owns(stock, key)

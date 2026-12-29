@@ -21,6 +21,7 @@ test: build
 	@lua5.1 tests/opening.lua
 	@lua5.1 tests/nearby.lua
 	@lua5.1 tests/kitchen.lua
+	@lua5.1 tests/craft.lua
 	@lua5.1 tests/planner.lua
 	@python3 tests/packages.py
 

@@ -3,7 +3,7 @@ local safe = require("smallling_guide/compat")
 local M = {}
 local pickable = {
     sapling = true, sapling_moon = true, grass = true, reeds = true,
-    berrybush = true, berrybush2 = true, carrot_planted = true, flower_cave = true,
+    berrybush = true, berrybush2 = true, berrybush_juicy = true, carrot_planted = true, flower_cave = true,
     flower_cave_double = true, flower_cave_triple = true,
 }
 local sources = {
@@ -18,6 +18,9 @@ local sources = {
         { "rock2", "金矿石", "Gold boulder", "pickaxe" }, { "rock_flintless", "巨石", "Boulder", "pickaxe" } },
     goldnugget = { { "goldnugget", "金块", "Gold" }, { "rock2", "金矿石", "Gold boulder", "pickaxe" } },
     charcoal = { { "charcoal", "木炭", "Charcoal" } },
+    ice = { { "ice", "冰", "Ice" }, { "rock_ice", "小冰川", "Glacier", "pickaxe" } },
+    berries_juicy = { { "berries_juicy", "多汁浆果", "Juicy berries" },
+        { "berrybush_juicy", "多汁浆果丛", "Juicy berry bush" } },
     berries = { { "berries", "浆果", "Berries" }, { "berrybush", "浆果丛", "Berry bush" },
         { "berrybush2", "浆果丛", "Berry bush" } },
     carrot = { { "carrot", "胡萝卜", "Carrot" }, { "carrot_planted", "胡萝卜", "Carrot" } },
@@ -29,9 +32,16 @@ local sources = {
 local watch = {
     "firepit", "coldfire", "researchlab", "researchlab2", "cookpot", "icebox", "lightning_rod", "firesuppressor",
     "spiderden", "houndmound", "wasphive", "tallbirdnest", "mermhouse", "walrus_camp",
+    "treasurechest", "meatrack", "birdcage", "beebox", "tent", "chiminea", "coldfirepit",
     "deerclops", "bearger", "dragonfly", "moose", "beequeen", "minotaur", "spiderqueen", "klaus",
 }
 local known = {}
+-- Loose resources only. Do not point players to an enemy as if it were a drop.
+local list = require("smallling_guide/checklist")
+for _, key in ipairs({ "spidergland", "gears", "silk", "beefalowool", "pigskin", "ash", "boneshard", "honey",
+    "seeds", "honeycomb", "houndstooth", "meat", "smallmeat", "bird_egg", "sand", "cutlichen", "cave_banana" }) do
+    sources[key] = { { key, list.label(key, "zh"), list.label(key, "en") } }
+end
 for _, key in ipairs(watch) do known[key] = true end
 for _, options in pairs(sources) do
     for _, source in ipairs(options) do known[source[1]] = true end

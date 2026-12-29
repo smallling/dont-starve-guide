@@ -46,9 +46,12 @@ local sample = {
 }
 local title, urgent, id, hint, card = pinned(sample, 1, true)
 local auto = { title = title, urgent = urgent, id = id, hint = hint, card = card }
-for page, tab in ipairs(planner.pages) do
-    local view = planner.view(sample, "zh", page, 1, auto)
-    print(("\n[%s] %s"):format(tab.zh, view.title))
+local function describe(label, view)
+    print(("\n[%s] %s"):format(label, view.title))
+    if view.quantity then print(("  目标总数   %s × %d"):format(view.goal_label, view.quantity)) end
+    for _, item in ipairs(view.choices or {}) do
+        print((item.selected and "  → " or "    ") .. item.label)
+    end
     for _, row in ipairs(view.rows) do
         local gap = row.need - row.have
         print(("  %s   %d / %d   %s"):format(row.label, row.have, row.need, gap > 0 and "缺 " .. gap or "已齐"))
@@ -57,3 +60,27 @@ for page, tab in ipairs(planner.pages) do
     if view.note then print("  " .. view.note) end
     if view.footer then print("  " .. view.footer) end
 end
+
+for page, tab in ipairs(planner.pages) do describe(tab.zh, planner.view(sample, "zh", page, 1, auto)) end
+
+local nav = require("smallling_guide/navigator").new("zh")
+local function action(name, value)
+    nav:act(name, value)
+    return nav:view(sample, auto)
+end
+describe("路线", action("route"))
+action("search")
+describe("搜索二本", action("query", "二本"))
+describe("制作详情", action("pick", 1))
+describe("追踪原料", action("track"))
+sample.stock.boards, sample.stock.transistor = 2, 1
+describe("获得 2 块木板和 1 个电子元件", nav:view(sample, auto))
+describe("第一步", action("step", 1))
+action("track")
+action("query", "长矛")
+action("pick", 1)
+action("track")
+sample.stock.spear = 1
+describe("已有一把", action("plus"))
+sample.stock.spear = 2
+describe("完成目标", nav:view(sample, auto))

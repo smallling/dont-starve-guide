@@ -76,4 +76,6 @@ modified.rope = { ingredients = { { type = "boards", amount = 1 } } }
 check(not craft.card(s, "zh", "treasurechest").gather)
 modified.boards = nil
 check(not craft.card(s, "zh", "treasurechest").gather)
+modified.treasurechest.ingredients[3] = { type = "ice", amount = 10 }
+check(#craft.card(s, "zh", "treasurechest").rows == 0)
 print(("Craft: %d material, discount and edition checks passed"):format(passed))

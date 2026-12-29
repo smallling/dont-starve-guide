@@ -67,6 +67,7 @@ return function(source, G, phase, expanded)
         stock.axe, stock.pickaxe, stock.backpack = any(axes), any(picks), any(packs)
     end
     if phase ~= "day" or expanded then stock.light = any(lights) end
+    if stock.incomplete then return end
     stock.count, stock.owns = count, owns
 
     -- Avoid stale recipes after a world change or live changes by another mod.

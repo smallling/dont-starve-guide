@@ -373,6 +373,29 @@ expect("生存预警")
 health.value, inventory.Has = 1, has
 tick()
 expect("燧石 · 上方")
+-- Only one secondary ingredient is unreadable. Do not silently claim zero
+-- charcoal or lose the user's position in the handbook while it recovers.
+click("camp")
+click("index")
+click("choice_4")
+expect("烹饪锅")
+counts.charcoal = 5
+local function partial_inventory(self, name, ...)
+    if name == "charcoal" then return false, 0 / 0 end
+    return has(self, name, ...)
+end
+inventory.Has = partial_inventory
+tick()
+expect("正在同步物品栏")
+check(not panel:content():find("缺 6"))
+health.value = 0.1
+tick()
+expect("生存预警")
+health.value, inventory.Has = 1, has
+tick()
+expect("烹饪锅")
+expect("5 / 6")
+click("auto")
 local query = sim.FindEntities
 sim.FindEntities = broken
 tick()
@@ -404,6 +427,9 @@ if not dst then
 end
 local method = dst and "GetValidRecipe" or "GetRecipe"
 G[method] = broken
+tick()
+expect("配方不可用")
+G[method] = function() return setmetatable({}, { __index = broken }) end
 tick()
 expect("配方不可用")
 G[method] = nil

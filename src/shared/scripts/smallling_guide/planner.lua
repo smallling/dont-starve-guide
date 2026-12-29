@@ -91,6 +91,17 @@ function M.view(state, lang, page, index, auto)
     else
         card, total = item.show(state, lang, index)
     end
+    -- Advanced ingredients are read lazily. A failed count is unknown, not zero.
+    if state.stock and state.stock.incomplete then
+        if auto.urgent then
+            card = automatic(state, lang, auto, boss)
+        else
+            card = { title = lang == "en" and "Checking inventory" or "正在同步物品栏", rows = {},
+                hint = lang == "en" and "Waiting for item counts. Your selection is saved."
+                    or "部分物品数量暂时不可用。同步后会回到当前任务。" }
+        end
+        total = 1
+    end
     if not card then
         card = { title = item[lang], rows = {},
             hint = lang == "en" and "Waiting for this task." or "正在等待任务数据。" }

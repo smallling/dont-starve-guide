@@ -74,16 +74,18 @@ end
 
 -- Never guess an ingredient list if the game has removed a recipe, uses a
 -- non-material cost, or the full recipe would not fit in the four-row panel.
-function M.ingredients(stock, id, standard, tech)
-    if not stock.recipe then return standard, tech end
-    local recipe = stock.recipe(id)
+local function read_ingredients(recipe, tech)
     if type(recipe) ~= "table" or type(recipe.ingredients) ~= "table"
         or #recipe.ingredients < 1 or #recipe.ingredients > 4 then return end
+    for i in pairs(recipe.ingredients) do
+        if not safe.amount(i) or i < 1 or i > #recipe.ingredients then return end
+    end
     for _, name in ipairs({ "character_ingredients", "tech_ingredients" }) do
         if recipe[name] and (type(recipe[name]) ~= "table" or next(recipe[name])) then return end
     end
     local needs, seen = {}, {}
-    for _, part in ipairs(recipe.ingredients) do
+    for i = 1, #recipe.ingredients do
+        local part = recipe.ingredients[i]
         if type(part) ~= "table" or type(part.type) ~= "string" or part.type == "" or seen[part.type]
             or not safe.amount(part.amount) or part.amount < 1 then return end
         needs[#needs + 1] = { part.type, part.amount }
@@ -91,6 +93,12 @@ function M.ingredients(stock, id, standard, tech)
     end
     local level = type(recipe.level) == "table" and recipe.level.SCIENCE
     return needs, safe.amount(level) and level or tech, recipe.numtogive
+end
+
+function M.ingredients(stock, id, standard, tech)
+    if not stock.recipe then return standard, tech end
+    -- Some mods wrap recipe objects in proxy tables with throwing accessors.
+    return safe.call("recipe data", read_ingredients, stock.recipe(id), tech)
 end
 
 function M.owns(stock, key)

@@ -90,6 +90,7 @@ return function(mode, language)
         if state.stock and state.day and state.phase and mode ~= "alerts"
             and (pinned or state.day <= 3 or state.phase ~= "day") then
             title, detail, goal, card = opening(state.stock, state.phase, state.lit)
+            if state.stock.incomplete then title, detail, goal, card = nil, nil, nil, nil end
         end
 
         local at_risk

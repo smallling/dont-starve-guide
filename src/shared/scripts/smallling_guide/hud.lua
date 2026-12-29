@@ -88,7 +88,7 @@ return function(G, snapshot, mode, language, pin_key, nearby_mode)
                 if expanded and state then
                     view = planner.view(state, language, page, index,
                         { title = title, urgent = urgent, id = id, hint = hint, card = card })
-                    if state.stock then
+                    if state.stock and not state.stock.incomplete then
                         index, total = view.index, view.total
                         if section and total > 1 then
                             view = planner.directory(state, language, view, section)

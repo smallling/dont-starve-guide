@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>饥荒生存指南 · 离线演练</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--ink:#143834;--pine:#13574e;--gold:#ffce77;--dim:#506c65;--line:#d3ddd1}
+body{margin:0;background:#f5f5ed;color:var(--ink);font:16px/1.6 system-ui,"Microsoft YaHei","Noto Sans CJK SC",sans-serif}
+button,select{font:inherit;color:inherit;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #c58930;outline-offset:3px}
+header,main,footer{width:min(1100px,calc(100% - 64px));margin:auto}
+header,.brand,nav,.group,.row,.tools,footer{display:flex;align-items:center;gap:12px}
+header,footer,.row{justify-content:space-between}
+header{padding:26px 0;border-bottom:1px solid var(--line)}
+.brand{font-size:21px;font-weight:750;letter-spacing:.04em}
+img{border-radius:12px;width:48px;height:48px}
+.brand small,.tag{font-size:12px;font-weight:600;letter-spacing:.06em;color:var(--dim)}
+.group{gap:0;border:1px solid #c8d6c9;border-radius:10px;padding:3px;background:#fffefa;font-size:14px}
+.group button{border:0;border-radius:7px;background:transparent;padding:5px 13px}
+.group button[aria-pressed=true]{background:var(--pine);color:white}
+main{display:grid;grid-template-columns:minmax(310px, 1fr) minmax(436px, 1.3fr);align-items:center;gap:clamp(32px,5vw,80px);padding:44px 0}
+.tag{color:var(--pine);display:flex;align-items:center;gap:10px;font-size:14px}
+.tag:before{content:"";width:28px;height:3px;background:#d59c43}
+h1{font-size:clamp(30px,3vw,40px);line-height:1.3;margin:16px 0}
+#caption{min-height:90px;margin:0;color:#38554f;font-size:17px;line-height:1.8}
+#jump{margin-top:24px;font-size:14px;font-weight:650}
+select{width:100%;margin:8px 0 14px;border-radius:10px;background:#fffef8;padding:11px 14px;border:1px solid #b7ccbd;font-size:16px}
+input[type=range]{width:100%;accent-color:var(--pine);cursor:pointer;margin:0;height:24px}
+.tools{margin:20px 0}
+.tools button{flex:1;color:var(--pine);background:transparent;border:1px solid #97b3a6;padding:11px;border-radius:10px;font-weight:650}
+.tools button:last-child{background:var(--pine);color:#fff;border-color:var(--pine)}
+.tools button:not(:disabled):hover{filter:brightness(1.2)}
+small,.help,footer{font-size:14px;color:var(--dim)}
+.help{margin:0}
+.preview{border-radius:22px;background:#dae5d9;overflow:hidden;border:1px solid #c6d7c8}
+.preview .row{padding:14px 24px;border-bottom:1px solid #c4d5c6;color:#34544a;font-size:14px}
+.row button{font-size:13px;background:none;border:0;padding:0;text-decoration:underline;text-underline-offset:3px}
+#stage{position:relative;height:470px;overflow:hidden;background-image:radial-gradient(#aec6b5 0.7px,transparent 1px);background-size:16px 16px}
+#display{position:absolute;width:380px;transform-origin:0 0;font-family:"Noto Sans CJK SC","Microsoft YaHei",sans-serif;user-select:none;line-height:1;box-shadow:0 10px 22px #16373319}
+#display>*{position:absolute;transform:translate(-50%,-50%);padding:0;margin:0;white-space:pre;border:0;border-radius:0}
+#display span{pointer-events:none;z-index:1}
+#display button:hover{filter:brightness(1.25)}
+#display [data-action=drag]{cursor:move;touch-action:none}
+#display :focus-visible{outline:2px solid white;outline-offset:-3px}
+footer{border-top:1px solid var(--line);padding:20px 0 28px;flex-wrap:wrap;gap:5px}
+kbd{background:#fffdf8;border:1px solid #c8d6c9;border-radius:5px;color:var(--ink);padding:0 5px}
+@media(max-width:860px){
+ header,main,footer{width:min(580px,calc(100% - 36px))}
+ header{flex-wrap:wrap;gap:14px;padding:18px 0}
+ nav{gap:8px;flex-wrap:wrap}.group button{padding:4px 10px}
+ main{grid-template-columns:1fr;gap:20px;padding:24px 0}
+ #caption{min-height:0}.tools{margin:10px 0}h1{margin:8px 0}
+ #jump{margin-top:16px}#stage{height:clamp(315px,105vw,440px)}
+ .preview .row{padding:13px 16px}.brand{font-size:19px}
+}
+@media(max-width:600px){
+ header{gap:8px;padding:12px 0}.brand{font-size:17px}img{height:34px;width:34px;border-radius:8px}
+ .group{font-size:13px;padding:2px}.group button{padding:3px 9px}
+ main{gap:12px;padding:14px 0}.tag{font-size:13px}h1{font-size:24px;margin:4px 0}
+ #caption{font-size:15px;line-height:1.6;min-height:48px}
+ #jump{margin-top:6px}#jump label{position:absolute;clip-path:inset(50%)}
+ select{padding:8px 12px;margin:4px 0}#progress{height:18px;display:block}
+ .tools{margin:6px 0}.tools button{padding:7px}.help{font-size:12px}
+ .preview{border-radius:14px}.preview .row{padding:8px 14px}
+ #stage{height:clamp(300px,96vw,410px)}footer{font-size:12px;padding:12px 0}
+}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand"><img alt="" src="data:image/png;base64,@@ICON@@">饥荒生存指南 <small>v@@VERSION@@</small></div>
+ <nav aria-label="演练设置">
+  <div class="group" role="group" aria-label="游戏版本"><button data-game="dst">联机版</button><button data-game="ds">单机原版</button></div>
+  <div class="group" role="group" aria-label="面板语言"><button data-lang="zh">中文</button><button data-lang="en">EN</button></div>
+ </nav>
+</header>
+<main>
+ <section>
+  <div class="tag" id="counter"></div>
+  <div aria-live="polite"><h1 id="title"></h1><p id="caption"></p></div>
+  <div id="jump"><label for="scenario">跳转场景</label><select id="scenario"></select></div>
+  <input id="progress" type="range" min="0" step="1" aria-label="场景进度">
+  <div class="tools"><button id="back">← 上一步</button><button id="next">下一步 →</button></div>
+  <p class="help">点分类或目录查攻略，按 <kbd>F7</kbd> 收起面板，拖动标题栏移位。</p>
+ </section>
+ <section class="preview" aria-label="模拟面板">
+  <div class="row"><b id="game"></b><button id="reset">还原面板</button></div>
+  <div id="stage"><div id="display"></div></div>
+ </section>
+</main>
+<footer><span>离线演练使用预设背包和世界状态，不读取游戏或存档。</span><span>实际字体和操作以游戏客户端为准。</span></footer>
+<script type="application/json" id="data">@@FRAMES@@</script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const data = JSON.parse($('data').textContent);
+const stage = $('stage'), display = $('display');
+let lang = 'zh', edition = 'dst', step = 0, tab = 'auto', index = 0, group = null, folded = false;
+let u = .5, v = .4, roomX = 1, roomY = 1, drag;
+const route = () => data.runs[lang][edition];
+const current = () => route()[step].pages[tab];
+const clamp = value => Math.max(0, Math.min(1, value));
+
+function place() {
+    const scale = Math.min(1, (stage.clientWidth - 20) / 380, (stage.clientHeight - 20) / 388);
+    roomX = Math.max(0, stage.clientWidth - display.offsetWidth * scale - 20);
+    roomY = Math.max(0, stage.clientHeight - display.offsetHeight * scale - 20);
+    display.style.left = (10 + u * roomX) + 'px';
+    display.style.top = (10 + v * roomY) + 'px';
+    display.style.transform = 'scale(' + scale + ')';
+}
+function draw() {
+    const page = current();
+    const id = folded ? data.runs[lang].folded[0] : group === null ? page.cards[index] : page.index[group];
+    const nodes = data.frames[id].map(n => data.nodes[n]);
+    display.replaceChildren();
+    display.style.width = nodes[0][2] + 'px';
+    display.style.height = nodes[0][3] + 'px';
+    let selected = false;
+    nodes.forEach(([x, y, w, h, color, action, text], i) => {
+        const isButton = action && action !== 'drag';
+        const node = document.createElement(text ? 'span' : isButton ? 'button' : 'div');
+        const css = node.style;
+        css.left = x + 'px';
+        css.top = y + 'px';
+        if (text) {
+            node.textContent = text;
+            css.color = selected ? '#0e1a1c' : '#' + color;
+            css.fontSize = h + 'px';
+            selected = false;
+        } else {
+            selected = action.startsWith('choice_') && group * data.size + Number(action.slice(7)) - 1 === index;
+            css.backgroundColor = selected ? '#ffce77' : '#' + color;
+            css.width = w + 'px';
+            css.height = h + 'px';
+        }
+        if (action) {
+            node.dataset.action = action;
+            if (isButton) {
+                const label = nodes[i + 1][6];
+                node.setAttribute('aria-label', action === 'next' ? '下一页' : action === 'prev' ? '上一页' : label);
+                if (data.tabs.includes(action)) node.setAttribute('aria-pressed', String(action === tab));
+            }
+        }
+        display.append(node);
+    });
+    place();
+    // Match the widget's final measurement for fonts installed on this device.
+    display.querySelectorAll('span').forEach(node => {
+        const limit = nodes[Array.prototype.indexOf.call(display.children, node)][2];
+        if (node.offsetWidth > limit + 1) node.style.transform += 'translate(-50%, -50%) scale(' + limit / node.offsetWidth + ')';
+    });
+}
+function use(action) {
+    const page = current();
+    if (action === 'fold' || action === 'open') {
+        folded = !folded;
+        group = null;
+    } else if (data.tabs.includes(action)) {
+        tab = action;
+        index = 0;
+        group = null;
+    } else if (action === 'index') {
+        group = group === null ? Math.floor(index / data.size) : null;
+    } else if (action === 'prev' || action === 'next') {
+        const delta = action === 'next' ? 1 : -1;
+        if (group === null) index = (index + delta + page.cards.length) % page.cards.length;
+        else group = (group + delta + page.index.length) % page.index.length;
+    } else if (action.startsWith('choice_') && group !== null) {
+        index = group * data.size + Number(action.slice(7)) - 1;
+        group = null;
+    } else return;
+    draw();
+}
+function jump(n) {
+    const steps = route();
+    step = Math.min(steps.length - 1, Math.max(0, n));
+    $('scenario').value = $('progress').value = step;
+    $('counter').textContent = '离线演练　' + String(step + 1).padStart(2, '0') + ' / ' + steps.length;
+    $('title').textContent = steps[step].title;
+    $('caption').textContent = steps[step].caption;
+    $('game').textContent = edition === 'dst' ? '联机版 · 客户端面板' : '单机原版 · 两季世界';
+    $('back').disabled = step === 0;
+    $('next').textContent = step === steps.length - 1 ? '重新开始 ↺' : '下一步 →';
+    document.querySelectorAll('nav button').forEach(b => {
+        b.setAttribute('aria-pressed', String(b.dataset.lang === lang || b.dataset.game === edition));
+    });
+    tab = steps[step].tab;
+    index = 0;
+    group = null;
+    folded = false;
+    draw();
+}
+route().forEach((entry, i) => $('scenario').add(new Option(String(i + 1).padStart(2, '0') + '　' + entry.title, i)));
+$('progress').max = route().length - 1;
+$('scenario').onchange = e => jump(Number(e.target.value));
+$('progress').oninput = e => jump(Number(e.target.value));
+$('next').onclick = () => jump((step + 1) % route().length);
+$('back').onclick = () => jump(step - 1);
+$('reset').onclick = () => { u = .5; v = .4; jump(step); };
+document.querySelectorAll('[data-game]').forEach(b => b.onclick = () => { edition = b.dataset.game; jump(step); });
+document.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => {
+    lang = b.dataset.lang;
+    document.querySelectorAll('[data-lang]').forEach(el => el.setAttribute('aria-pressed', String(el.dataset.lang === lang)));
+    draw();
+});
+display.onclick = e => {
+    const action = e.target.dataset.action;
+    if (!action) return;
+    use(action);
+    if (e.detail === 0) {
+        const next = action === 'open' ? 'fold' : action === 'fold' ? 'open' : action.startsWith('choice_') ? 'index' : action;
+        const control = display.querySelector('[data-action="' + next + '"]');
+        if (control) control.focus();
+    }
+};
+stage.onpointerdown = e => {
+    if (e.target.dataset.action !== 'drag' || e.button !== 0) return;
+    stage.setPointerCapture(e.pointerId);
+    drag = { x: e.clientX, y: e.clientY, u, v };
+};
+stage.onpointermove = e => {
+    if (!drag) return;
+    u = clamp(drag.u + (e.clientX - drag.x) / Math.max(1, roomX));
+    v = clamp(drag.v + (e.clientY - drag.y) / Math.max(1, roomY));
+    place();
+};
+stage.onlostpointercapture = () => { drag = null; };
+window.onresize = place;
+document.addEventListener('keydown', e => {
+    if (e.key === 'F7' && !e.repeat) {
+        e.preventDefault();
+        use(folded ? 'open' : 'fold');
+    }
+});
+jump(0);
+</script>
+</body>
+</html>

@@ -1,7 +1,7 @@
 export PATH := $(PATH):$(CURDIR)/.tools/bin
 .DEFAULT_GOAL := check
 
-.PHONY: setup syntax build test check demo icon stress
+.PHONY: setup syntax build test check demo icon stress replay
 
 # Optional maintainer step. Normal builds use the checked-in texture.
 icon:
@@ -30,6 +30,9 @@ check: test
 
 stress: setup
 	@lua5.1 tests/layout.lua 160
+
+replay: setup
+	@python3 tools/replay.py
 
 demo: setup
 	@lua5.1 tools/demo.lua

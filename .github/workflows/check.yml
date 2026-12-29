@@ -23,6 +23,8 @@ jobs:
           sudo apt-get install -y --no-install-recommends lua5.1
       - name: Test both game editions and verify installable packages
         run: make check
+      - name: Record and verify the offline walkthrough
+        run: make replay
       - name: Upload the single-player mod
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -34,6 +36,13 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: dist/dont-starve-guide-dst.zip
+          archive: false
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload the offline walkthrough
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: dist/dont-starve-guide-replay.html
           archive: false
           if-no-files-found: error
           retention-days: 14

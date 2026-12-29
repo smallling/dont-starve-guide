@@ -52,13 +52,18 @@ return function(source, G, phase, expanded)
     for _, name in ipairs(materials) do stock[name] = count(name) end
     if stock.incomplete then return end
     if inv.GetEquippedItem and G.EQUIPSLOTS then
+        local seen = {}
         for _, slot in ipairs({ "HANDS", "BODY", "HEAD", "BACK" }) do
             local key = G.EQUIPSLOTS[slot]
             local item = key and safe.read(inv, "GetEquippedItem", key)
-            if item and item.prefab then equipped[item.prefab] = true end
+            if item and item.prefab and not seen[item] then
+                equipped[item.prefab] = (equipped[item.prefab] or 0) + 1
+                seen[item] = true
+            end
         end
     end
-    local function owns(id) return equipped[id] or count(id) > 0 end
+    local function owns(id) return equipped[id] ~= nil or count(id) > 0 end
+    stock.present = function(id) return count(id) + (equipped[id] or 0) end
     local function any(ids)
         for _, id in ipairs(ids) do if owns(id) then return true end end
         return false

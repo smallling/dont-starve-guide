@@ -31,7 +31,7 @@ local sources = {
         { "flower_cave_double", "荧光花", "Light flower" }, { "flower_cave_triple", "荧光花", "Light flower" } },
 }
 local watch = {
-    "firepit", "coldfire", "researchlab", "researchlab2", "cookpot", "icebox", "lightning_rod", "firesuppressor",
+    "firepit", "campfire", "coldfire", "researchlab", "researchlab2", "cookpot", "icebox", "lightning_rod", "firesuppressor",
     "spiderden", "houndmound", "wasphive", "tallbirdnest", "mermhouse", "walrus_camp",
     "treasurechest", "meatrack", "birdcage", "beebox", "tent", "chiminea", "coldfirepit",
 }

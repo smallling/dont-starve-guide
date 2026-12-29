@@ -106,6 +106,8 @@ def check(edition):
         "scripts/smallling_guide/planner.lua",
         "scripts/smallling_guide/nearby.lua",
         "scripts/smallling_guide/craft.lua",
+        "scripts/smallling_guide/blueprints.lua",
+        "scripts/smallling_guide/production.lua",
         "scripts/smallling_guide/survival.lua",
         "scripts/smallling_guide/kitchen.lua",
         "scripts/smallling_guide/cookbook.lua",

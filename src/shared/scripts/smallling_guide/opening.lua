@@ -1,5 +1,6 @@
 -- Basic survival recipes. Order determines which gathering instruction appears first.
 local list = require("smallling_guide/checklist")
+local blueprints = require("smallling_guide/blueprints")
 local materials = {
     twigs = {
         zh = "根树枝", en = "twig", plural = "twigs",
@@ -29,34 +30,27 @@ local materials = {
 
 local recipes = {
     axe = {
-        zh = "斧头", en = "Axe", needs = { { "twigs", 1 }, { "flint", 1 } },
         action = { zh = "打开制作栏做斧头，接着砍树取木头。", en = "Craft an axe, then chop trees for logs." },
     },
     pickaxe = {
-        zh = "镐子", en = "Pickaxe", needs = { { "twigs", 2 }, { "flint", 2 } },
         action = { zh = "做一把镐子，找有金色纹路的矿石。", en = "Craft a pickaxe and look for gold veins." },
     },
     researchlab = {
-        zh = "科学机器", en = "Science machine",
-        needs = { { "log", 4 }, { "goldnugget", 1 }, { "rocks", 4 } },
         action = { zh = "制作科学机器，在营地找块空地放下。", en = "Build a science machine at your camp." },
     },
     backpack = {
-        zh = "背包", en = "Backpack", needs = { { "cutgrass", 4 }, { "twigs", 4 } },
         action = { zh = "打开制作栏做背包，装备后能多带物资。", en = "Craft and equip a backpack for more space." },
     },
     torch = {
-        zh = "火把", en = "Torch", needs = { { "cutgrass", 2 }, { "twigs", 2 } },
         action = { zh = "制作火把，天黑时装备，远离易燃物。", en = "Craft a torch and equip it after dark." },
     },
     campfire = {
-        zh = "营火", en = "Campfire", needs = { { "log", 2 }, { "cutgrass", 3 } },
         action = { zh = "去远离树木的空地生火。", en = "Build a fire in a clearing away from trees." },
     },
 }
 
 local function requirements(stock, id)
-    return list.ingredients(stock, id, recipes[id].needs, id == "backpack" and 1 or 0)
+    return blueprints.ingredients({ stock = stock }, id)
 end
 
 local function missing(stock, needs, name)
@@ -80,10 +74,10 @@ local function describe(stock, id, lang, night)
     local zh = lang == "zh"
     local needs, level = requirements(stock, id)
     if not needs then
-        return recipe[lang], zh and "配方不可用或含特殊消耗，请查看当前制作栏。"
+        return blueprints.label(id, lang), zh and "配方不可用或含特殊消耗，请查看当前制作栏。"
             or "Check the crafting menu for recipe availability and special costs.", id
     end
-    local card = list.recipe(stock, lang, recipe[lang], needs, true)
+    local card = list.recipe(stock, lang, blueprints.label(id, lang), needs, true)
     local parts, first = {}, nil
     for _, row in ipairs(card.rows) do
         local name, n = row.key, row.need - row.have
@@ -95,7 +89,7 @@ local function describe(stock, id, lang, night)
             first = first or material
         end
     end
-    local title, hint = recipe[lang] .. "  ·  ", recipe.action[lang]
+    local title, hint = blueprints.label(id, lang) .. "  ·  ", recipe.action[lang]
     if first then
         title = title .. (zh and "还缺 " or "Need ") .. table.concat(parts, zh and "、" or ", ")
         hint = first.hint[lang]

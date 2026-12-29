@@ -1,5 +1,6 @@
 -- One local, screen-limited query per open-panel sample. Retain no entity references.
 local safe = require("smallling_guide/compat")
+local encounters = require("smallling_guide/encounters")
 local M = {}
 local pickable = {
     sapling = true, sapling_moon = true, grass = true, reeds = true,
@@ -33,9 +34,10 @@ local watch = {
     "firepit", "coldfire", "researchlab", "researchlab2", "cookpot", "icebox", "lightning_rod", "firesuppressor",
     "spiderden", "houndmound", "wasphive", "tallbirdnest", "mermhouse", "walrus_camp",
     "treasurechest", "meatrack", "birdcage", "beebox", "tent", "chiminea", "coldfirepit",
-    "deerclops", "bearger", "dragonfly", "moose", "beequeen", "minotaur", "spiderqueen", "klaus",
 }
 local known = {}
+for _, boss in ipairs(encounters.entries) do known[boss[1]] = true end
+for key in pairs(encounters.aliases) do known[key] = true end
 -- Loose resources only. Do not point players to an enemy as if it were a drop.
 local list = require("smallling_guide/checklist")
 for _, key in ipairs({ "spidergland", "gears", "silk", "beefalowool", "pigskin", "ash", "boneshard", "honey",
@@ -93,9 +95,10 @@ function M.scan(G, player)
             end
             if safe.number(sx) and safe.number(sy) and sx >= 0 and sx <= w and sy >= 0 and sy <= h then
                 local dist = math.sqrt((tx - x)^2 + (tz - z)^2)
-                local prev = map[item.prefab]
+                local key = encounters.aliases[item.prefab] or item.prefab
+                local prev = map[key]
                 if dist <= radius and (not prev or dist < prev.distance) then
-                    map[item.prefab] = { distance = dist, dir = direction(sx - px, sy - py) }
+                    map[key] = { distance = dist, dir = direction(sx - px, sy - py) }
                 end
             end
         end

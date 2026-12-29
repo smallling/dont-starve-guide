@@ -196,4 +196,42 @@ done.cave, done.lit, done.phase, done.nightmare = true, false, nil, "wild"
 check(view(done, 1).footer:find("黑暗"))
 done.lit = true
 check(view(done, 8, 4).note:find("暴动") and view(done, 1).footer:find("梦魇"))
+local gear = {
+    wilson = "razor", willow = "lighter", wolfgang = "dumbbell_marble", wendy = "abigail_flower",
+    wx78 = "rainhat", wickerbottom = "papyrus", woodie = "lucy", wes = "trap", waxwell = "waxwelljournal",
+    wathgrithr = "wathgrithrhat", webber = "monstermeat", warly = "portablecookpot_item", winona = "sewing_tape",
+    wortox = "wortox_soul", wormwood = "compostwrap", wurt = "carrot", walter = "slingshot",
+    wanda = "pocketwatch_heal", walani = "surfboard_item", wilbur = "banana", woodlegs = "boatrepairkit",
+    wagstaff = "gogglesnormalhat", wilba = "silvernecklace", wheeler = "wheeler_tracker", wonkey = "cave_banana",
+}
+for actor, item in pairs(gear) do
+    local survivor = { edition = "dst", character = actor, stock = {} }
+    local profile = view(survivor, 7)
+    check(#profile.rows == 4 and profile.rows[4].have == 0 and profile.note:find("可选"))
+    survivor.stock[item] = 1
+    local ready = view(survivor, 7, 1, "en")
+    check(ready.rows[4].have == 1 and ready.note:find("optional") and ready.title ~= "Survivor")
+    if actor == "wolfgang" then
+        survivor.edition = "ds"
+        check(view(survivor, 7).rows[4].have == 0 and not view(survivor, 7).hint:find("哑铃"))
+    end
+end
+for _, region in ipairs({
+    { "ds", "summer", true, "树精守卫", "龙蝇", 4 },
+    { "ds", "spring", false, "龙蝇", "蜂王", 8 },
+    { "ds", "mild", false, "虎鲨", "独眼巨鹿", 4 },
+    { "ds", "temperate", false, "蚁后", "虎鲨", 4 },
+    { "dst", "winter", false, "蜂王", "蚁后", 22 },
+}) do
+    local world = { edition = region[1], season = region[2], two_seasons = region[3], stock = {} }
+    local titles = {}
+    local first = view(world, 6)
+    check(first.total == 8 + region[6])
+    for i = 1, first.total do
+        local name = view(world, 6, i).title
+        check(not titles[name])
+        titles[name] = true
+    end
+    check(titles[region[4]] and not titles[region[5]])
+end
 print(("Planner: %d page, recipe, safety and language checks passed"):format(pass))

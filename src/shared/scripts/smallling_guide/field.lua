@@ -3,28 +3,10 @@ local craft = require("smallling_guide/craft")
 local nearby = require("smallling_guide/nearby")
 local M = {}
 
--- Tactical reminders intentionally avoid fixed hit counts and timings across editions.
-local bosses = {
-    { "deerclops", "独眼巨鹿", "Deerclops", "先引离营地。看见抬手就拉开距离，避开冰刺后再回身攻击。",
-        "Lead it away from base. Back off as it raises its arm. Return after the ice spikes." },
-    { "bearger", "熊獾", "Bearger", "远离营地和食物箱。起身准备砸地时后退，震地结束再靠近。",
-        "Stay away from food stores. Retreat as it rears up. Return after the ground slam." },
-    { "dragonfly", "龙蝇", "Dragonfly", "准备防火装备和退路。狂暴时远离连拍范围，避免引到建筑旁。",
-        "Pack fire protection. Avoid repeated slams when enraged. Keep it away from buildings." },
-    { "moose", "麋鹿鹅", "Moose/Goose", "避开正面冲撞，提防鸣叫震落手中武器，远离成群的幼崽。",
-        "Dodge the charge. Its honk can disarm you. Avoid groups of angry goslings." },
-    { "spiderqueen", "蜘蛛女王", "Spider queen", "先引开小蜘蛛，别站在蛛网中央。留出撤退路线再攻击。",
-        "Lure away the small spiders. Stay off the web and leave room to retreat." },
-    { "minotaur", "远古守护者", "Ancient guardian", "准备持续照明。横向躲开冲锋，等它停下再靠近。",
-        "Keep a light on. Sidestep charges. Approach only once it stops." },
-    { "beequeen", "蜂王", "Bee Queen", "带备用养蜂帽和群体伤害手段。先处理紧追的工蜂，避免被包围。",
-        "Pack spare beekeeper hats. Clear pursuing grumble bees before they surround you.", true },
-    { "klaus", "克劳斯", "Klaus", "避开地面的元素攻击，别先杀宝石鹿。为第二阶段保留补给。",
-        "Dodge ground spells. Spare the gem deer and save supplies for the second phase.", true },
-}
+local encounters = require("smallling_guide/encounters")
 local equipment = {
     { "武器", "Weapon", { "spear", "spear_wathgrithr", "hambat", "nightsword", "tentaclespike", "ruins_bat", "glasscutter" } },
-    { "护甲或头盔", "Armor or helm", { "armorwood", "armormarble", "footballhat", "wathgrithrhat", "armorruins", "ruinshat", "armordragonfly", "armorsnurtleshell" } },
+    { "护甲或头盔", "Armor or helm", { "armorwood", "armorgrass", "armormarble", "footballhat", "wathgrithrhat", "wathgrithr_improvedhat", "armorruins", "ruinshat", "armordragonfly", "armorsnurtleshell" } },
     { "治疗补给", "Healing", { "healingsalve", "bandage", "perogies", "dragonpie", "honeyham", "jellybean" } },
 }
 local function combat_kit(state, lang, boss)
@@ -58,7 +40,7 @@ end
 function M.threat(state)
     local closest, target
     if state.nearby then
-        for _, boss in ipairs(bosses) do
+        for _, boss in ipairs(encounters.entries) do
             local hit = state.nearby[boss[1]]
             if hit and (not closest or hit.distance < closest) then
                 closest, target = hit.distance, boss
@@ -74,8 +56,8 @@ function M.combat(state, lang, index)
         if craft.available(state, id) then gear[#gear + 1] = id end
     end
     local pages = {}
-    for _, boss in ipairs(bosses) do
-        if not boss[6] or state.edition == "dst" then pages[#pages + 1] = boss end
+    for _, boss in ipairs(encounters.entries) do
+        if encounters.available(state, boss) then pages[#pages + 1] = boss end
     end
     local total = 1 + #gear + #pages
     if gear[index - 1] then return craft.card(state, lang, gear[index - 1]), total end
@@ -132,15 +114,49 @@ local survivors = {
         "Check the moon and the curse. Prepare food and find a safe place before transforming." },
     wheeler = { "薇勒", "Wheeler", "保持背包轻便，预留闪避空间，出发前用寻宝仪规划路线。",
         "Travel light and leave room to dodge. Use the Navigadget to plan your route." },
+    wonkey = { "芜猴", "Wonkey", "想解除诅咒时，带香蕉去月亮码头找猴女王。留意背包中剩余的诅咒饰品。",
+        "Bring bananas to the Moon Quay queen to lift the curse. Check for remaining trinkets." },
+}
+
+-- This last row is an optional supply suggestion, never a progression gate.
+local supplies = {
+    wilson = { "备用剃刀", "Razor", { "razor" } },
+    willow = { "打火机", "Lighter", { "lighter" } },
+    wolfgang = { "肉食补给", "Meat dish", { "meatballs", "bonestew", "perogies", "honeyham" } },
+    wendy = { "阿比盖尔花", "Flower", { "abigail_flower" } },
+    wx78 = { "防雨用具", "Rain gear", { "umbrella", "eyebrellahat", "raincoat", "rainhat" } },
+    wickerbottom = { "莎草纸", "Papyrus", { "papyrus" } },
+    woodie = { "露西斧", "Lucy", { "lucy" } },
+    wes = { "陷阱", "Trap", { "trap" } },
+    waxwell = { "暗影秘典", "Codex", { "waxwelljournal" } },
+    wathgrithr = { "战盔", "Battle helm", { "wathgrithrhat", "wathgrithr_improvedhat" } },
+    webber = { "招募用肉", "Meat", { "monstermeat", "cookedmonstermeat", "smallmeat", "meat" } },
+    warly = { "便携锅", "Portable pot", { "portablecookpot_item" } },
+    winona = { "胶带", "Trusty tape", { "sewing_tape" } },
+    wortox = { "灵魂", "Soul", { "wortox_soul" } },
+    wormwood = { "肥料", "Fertilizer", { "poop", "compostwrap", "fertilizer", "compost" } },
+    wurt = { "素食补给", "Plant food", { "berries", "carrot", "dragonpie", "jammypreserves", "ratatouille", "kelp_dried" } },
+    walter = { "弹弓", "Slingshot", { "slingshot" } },
+    wanda = { "返老还童表", "Heal watch", { "pocketwatch_heal" } },
+    walani = { "冲浪板", "Surfboard", { "surfboard_item" } },
+    wilbur = { "香蕉", "Banana", { "banana", "banana_cooked", "cave_banana" } },
+    woodlegs = { "修船工具", "Boat repair", { "boatrepairkit" } },
+    wagstaff = { "护目镜", "Goggles", { "gogglesnormalhat", "gogglesheathat", "gogglesarmorhat", "gogglesnightvisionhat" } },
+    wilba = { "银项链", "Necklace", { "silvernecklace" } },
+    wheeler = { "寻宝仪", "Navigadget", { "wheeler_tracker" } },
+    wonkey = { "香蕉", "Banana", { "cave_banana" } },
 }
 
 function M.character(state, lang)
     local en = lang == "en"
     local who = survivors[state.character]
+    local extra = supplies[state.character]
     local title = who and who[en and 2 or 1] or (en and "Survivor" or "生存准备")
     local hint = who and who[en and 4 or 3] or (en and "Check food restrictions. Pack a light and armor before exploring."
         or "先确认角色的饮食限制，出门前准备光源与护甲。")
     if state.character == "wolfgang" and state.edition == "dst" then
+        extra = { "哑铃", "Dumbbell", { "dumbbell", "dumbbell_golden", "dumbbell_marble",
+            "dumbbell_gem", "dumbbell_heat", "dumbbell_redgem", "dumbbell_bluegem" } }
         hint = en and "Train with a dumbbell. Check mightiness and hunger before fighting."
             or "用哑铃锻炼。作战前检查力量值和饥饿值。"
     end
@@ -149,6 +165,10 @@ function M.character(state, lang)
     list.add(card, en and "Light" or "光源", stock.light and 1 or 0, 1)
     list.add(card, en and "Backpack" or "背包", stock.backpack and 1 or 0, 1)
     list.gear(card, stock, en and "Armor or helm" or "护甲或头盔", equipment[2][3])
+    if extra then
+        list.gear(card, stock, extra[en and 2 or 1], extra[3])
+        card.note = en and "Last row · optional carried supplies." or "末行是该角色的可选随身用品。"
+    end
     return card, 1
 end
 

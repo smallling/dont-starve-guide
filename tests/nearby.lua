@@ -78,4 +78,34 @@ check(nearby.locate(nearby.scan(G, player), "flint", "zh", {}) == "燧石 · 上
 check(not nearby.scan({}, player) and not nearby.scan(G, nil))
 check(not nearby.scan({ TheSim = sim }, player))
 check(calls == 2 and not nearby.locate(nil, "flint", "en", {}))
+local encounters = require("smallling_guide/encounters")
+local field = require("smallling_guide/field")
+local planner = require("smallling_guide/planner")
+local seen = {}
+for _, boss in ipairs(encounters.entries) do
+    local id = boss[1]
+    assert(not seen[id], "duplicate boss " .. id)
+    seen[id] = true
+    objects, turn = {}, false
+    item(id, 1, 0).hidden = true
+    item(id, 8, 0)
+    item(id, 5, 0)
+    item("spiderqueen", 12, 0)
+    local found = assert(nearby.scan(G, player))
+    check(found[id].distance == 5)
+    local s = { nearby = found, stock = {}, phase = "day" }
+    check(field.threat(s) == boss)
+    for _, lang in ipairs({ "zh", "en" }) do
+        local c = planner.view(s, lang, 1, 1, {})
+        check(c.title == boss[lang == "zh" and 2 or 3] and c.warning and c.footer:find(c.title, 1, true))
+        check(c.hint == boss[lang == "zh" and 4 or 5])
+    end
+end
+for alias, id in pairs(encounters.aliases) do
+    objects = {}
+    item(alias, 4, 0)
+    item(id, 10, 0)
+    local result = assert(nearby.scan(G, player))
+    check(result[id].distance == 4 and not result[alias] and seen[id])
+end
 print(("Nearby: %d visibility, distance and direction checks passed"):format(passed))

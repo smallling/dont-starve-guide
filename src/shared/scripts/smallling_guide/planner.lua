@@ -127,7 +127,9 @@ function M.directory(state, lang, card, section)
     local choices = {}
     for i = first, math.min(first + M.page_size - 1, card.total) do
         local name
-        if menu then
+        if item.id == "combat" and i == 1 then
+            name = lang == "en" and "Nearby threat" or "附近威胁与准备"
+        elseif menu then
             name = i == 1 and (lang == "en" and "Suggested dish" or "根据背包推荐") or menu[i - 1][lang]
         else
             name = item.show(state, lang, i).title

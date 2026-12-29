@@ -1,0 +1,39 @@
+name: Check and package
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Lua 5.1
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends lua5.1
+      - name: Test both game editions and verify installable packages
+        run: make check
+      - name: Upload the single-player mod
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: dist/dont-starve-guide-ds.zip
+          archive: false
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload the client-only multiplayer mod
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: dist/dont-starve-guide-dst.zip
+          archive: false
+          if-no-files-found: error
+          retention-days: 14

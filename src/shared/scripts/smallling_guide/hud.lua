@@ -1,5 +1,17 @@
 local new_guide = require("smallling_guide/guide")
 local read_inventory = require("smallling_guide/inventory")
+local new_panel = require("smallling_guide/panel")
+local planner = require("smallling_guide/planner")
+local nearby = require("smallling_guide/nearby")
+
+local function active_controls(G)
+    local ui = G.TheFrontEnd
+    local screen = ui and ui:GetActiveScreen()
+    if not screen or screen.name ~= "HUD" or ui.textProcessorWidget then return end
+    if screen.HasInputFocus and screen:HasInputFocus() then return end
+    if screen.IsChatInputScreenOpen and screen:IsChatInputScreenOpen() then return end
+    return screen.controls
+end
 
 -- The handler resolves the active HUD each time. It never holds an old player or widget.
 local function bind_pin_key(G, key)
@@ -7,19 +19,16 @@ local function bind_pin_key(G, key)
     local code = G["KEY_" .. key]
     if not code or not G.TheInput or not G.TheInput.AddKeyDownHandler then return end
     G.TheInput:AddKeyDownHandler(code, function()
-        local ui = G.TheFrontEnd
-        local screen = ui and ui:GetActiveScreen()
-        if not screen or screen.name ~= "HUD" or ui.textProcessorWidget then return end
-        if screen.HasInputFocus and screen:HasInputFocus() then return end
-        if screen.IsChatInputScreenOpen and screen:IsChatInputScreenOpen() then return end
-        local label = screen.controls and screen.controls.smallling_guide
+        local controls = active_controls(G)
+        local label = controls and controls.smallling_guide
         if label and label.toggle_pin then label.toggle_pin() end
     end)
     return key
 end
 
-return function(G, snapshot, mode, language, pin_key)
+return function(G, snapshot, mode, language, pin_key, nearby_mode)
     local Text = G.require("widgets/text")
+    language = language == "en" and "en" or "zh"
     local key
     local function add_line(controls, size, y)
         local parent = controls.top_root or controls
@@ -45,17 +54,34 @@ return function(G, snapshot, mode, language, pin_key)
         local update = new_guide(mode, language)
         local pinned = mode == "pinned"
         local last_title, last_hint
+        local draw
+        local page, index, total = 1, 1, 1
 
         local function refresh()
-            local state, source = snapshot(controls)
-            if mode ~= "alerts" and state and state.phase and state.day
-                and (pinned or state.day <= 3 or state.phase ~= "day") then
-                state.stock = read_inventory(source, G, state.phase)
+            local expanded = draw ~= nil and pinned
+            local state, source = snapshot(controls, expanded)
+            if mode ~= "alerts" and state and (expanded or (state.phase and state.day
+                and (pinned or state.day <= 3 or state.phase ~= "day"))) then
+                state.stock = read_inventory(source, G, state.phase, expanded)
+                if expanded and state.stock and nearby_mode ~= "off" then
+                    state.nearby = nearby.scan(G, state.player)
+                end
             end
-            local title, urgent, _, hint = update(state, G.GetTime(), pinned)
+            local title, urgent, id, hint, card = update(state, G.GetTime(), pinned)
+            if draw then
+                local view
+                if expanded and state then
+                    view = planner.view(state, language, page, index,
+                        { title = title, urgent = urgent, id = id, hint = hint, card = card })
+                    if state.stock then index, total = view.index, view.total end
+                    title, hint = nil, nil
+                end
+                draw(state ~= nil, view)
+            end
             if hint and key then
                 local action = language == "en" and (pinned and "Auto" or "Pin")
                     or (pinned and "自动" or "常驻")
+                if draw then action = language == "en" and "Guide" or "面板" end
                 hint = hint .. "    [" .. key .. " " .. action .. "]"
             end
             if last_title == title and last_hint == hint then return end
@@ -80,6 +106,24 @@ return function(G, snapshot, mode, language, pin_key)
             label.toggle_pin = function()
                 pinned = not pinned
                 refresh()
+            end
+            -- Fall back to compact tips when the host has no screen transform.
+            if G.TheSim and G.TheSim.GetScreenSize then
+                local function active() return active_controls(G) == controls end
+                draw = new_panel(G, controls, language, key, planner.pages, {
+                    active = active,
+                    fold = function() if active() then label.toggle_pin() end end,
+                    choose = function(value)
+                        if not active() then return end
+                        page, index = value, 1
+                        refresh()
+                    end,
+                    step = function(delta)
+                        if not active() then return end
+                        index = (index - 1 + delta) % total + 1
+                        refresh()
+                    end,
+                })
             end
         end
         label.inst:DoPeriodicTask(1, refresh, 1)

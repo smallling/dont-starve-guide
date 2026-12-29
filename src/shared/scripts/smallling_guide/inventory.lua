@@ -12,26 +12,33 @@ local function owns_any(inv, equipped, names)
     return false
 end
 
-local function build_info(stock, builder, G)
+local function build_info(stock, builder, G, expanded)
     if not builder then return end
     if builder.IsBuildBuffered then
         stock.lab_buffered = builder:IsBuildBuffered("researchlab")
         stock.fire_buffered = builder:IsBuildBuffered("campfire")
+        if expanded then
+            stock.buffered = function(id) return builder:IsBuildBuffered(id) end
+        end
     end
     local tech = builder.GetTechTrees and builder:GetTechTrees() or builder.accessible_tech_trees
     stock.science = tech and (tech.SCIENCE or 0) >= 1
+    stock.tech = tech and tech.SCIENCE or 0
     stock.knows_pack = builder.KnowsRecipe and builder:KnowsRecipe("backpack")
+    if expanded and builder.KnowsRecipe then
+        stock.knows = function(id) return builder:KnowsRecipe(id) end
+    end
 
     -- Use the edition's own rounding rule for crafting discounts.
     local mod = builder.IngredientMod and builder:IngredientMod() or builder.ingredientmod
     local round = rawget(G, "RoundBiasedUp") or rawget(G, "RoundUp")
     if type(mod) == "number" and mod > 0 and mod ~= 1 and round then
         stock.cost = {}
-        for n = 1, 4 do stock.cost[n] = math.max(1, round(n * mod)) end
+        for n = 1, 15 do stock.cost[n] = math.max(1, round(n * mod)) end
     end
 end
 
-return function(source, G, phase)
+return function(source, G, phase, expanded)
     local inv = source and source.inventory
     if not inv or not inv.Has then return end
     local stock = {}
@@ -49,13 +56,28 @@ return function(source, G, phase)
             if item and item.prefab then equipped[item.prefab] = true end
         end
     end
-    if phase == "day" then
+    if phase == "day" or expanded then
         stock.axe = owns_any(inv, equipped, axes)
         stock.pickaxe = owns_any(inv, equipped, picks)
         stock.backpack = owns_any(inv, equipped, packs)
-    else
+    end
+    if phase ~= "day" or expanded then
         stock.light = owns_any(inv, equipped, lights)
     end
-    build_info(stock, source.builder, G)
+    if expanded then
+        -- Cache only for this sample. Don't rescan the whole inventory for every recipe.
+        stock.recipe = rawget(G, "GetValidRecipe") or rawget(G, "GetRecipe")
+        local cache = {}
+        stock.count = function(id)
+            if type(stock[id]) == "number" then return stock[id] end
+            if cache[id] == nil then
+                local _, n = inv:Has(id, 1)
+                cache[id] = type(n) == "number" and n >= 0 and n % 1 == 0 and n or 0
+            end
+            return cache[id]
+        end
+        stock.owns = function(id) return equipped[id] or stock.count(id) > 0 end
+    end
+    build_info(stock, source.builder, G, expanded)
     return stock
 end

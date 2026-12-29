@@ -55,6 +55,23 @@ local tips = {
 local DISPLAY_TIME = 8
 local ALERT_COOLDOWN = 45
 
+-- Prefer advice the current survivor can actually follow.
+local exceptions = {
+    wanda = { health = { zh = "年龄过高。先脱离战斗，再用返老还童表回溯年龄。",
+        en = "Too old. Retreat and use an Ageless Watch." } },
+    wormwood = { health = { zh = "生命偏低，先脱离战斗，用肥料等方式治疗。",
+        en = "Low health. Retreat and use fertilizer to heal." } },
+    wathgrithr = { hunger = { zh = "饥饿值偏低，先吃肉类或含肉料理。",
+        en = "Hungry. Eat meat or a meat dish." } },
+    warly = { hunger = { zh = "饥饿值偏低，尽快用便携烹饪锅做一道料理。",
+        en = "Hungry. Make a meal in the portable crock pot." } },
+}
+
+local function message(tip, state, lang)
+    local role = exceptions[state.character]
+    return (role and role[tip.id] or tip)[lang]
+end
+
 -- Keep all history scoped to a single HUD. Never write to the game save.
 return function(mode, language)
     local lang = language == "en" and "en" or "zh"
@@ -69,22 +86,22 @@ return function(mode, language)
         end
 
         -- Remember access to a station even when a warning temporarily covers it.
-        local title, detail, goal
+        local title, detail, goal, card
         if state.stock and state.day and state.phase and mode ~= "alerts"
             and (pinned or state.day <= 3 or state.phase ~= "day") then
-            title, detail, goal = opening(state.stock, state.phase, state.lit)
+            title, detail, goal, card = opening(state.stock, state.phase, state.lit)
         end
 
-        local at_risk = false
+        local at_risk
         for _, tip in ipairs(tips) do
             -- Static day tips are a fallback for unavailable inventory data.
             local fallback = not title and not at_risk and mode ~= "alerts" and state.day
             if (tip.alert or fallback) and tip.when(state) then
                 if tip.alert then
-                    at_risk, progress_key = true, nil
+                    at_risk, progress_key = at_risk or tip, nil
                 end
                 if current == tip and now < expires then
-                    return tip[lang], tip.alert, tip.id
+                    return message(tip, state, lang), tip.alert, tip.id
                 end
                 local ready
                 if tip.alert then
@@ -99,13 +116,15 @@ return function(mode, language)
                     else
                         last_day[tip.id] = state.day
                     end
-                    return tip[lang], tip.alert, tip.id
+                    return message(tip, state, lang), tip.alert, tip.id
                 end
             end
         end
         current = nil
         if at_risk or not title then
             progress_key = nil
+            -- The full panel keeps its safety warning during the compact popup's cooldown.
+            if pinned and at_risk then return message(at_risk, state, lang), true, at_risk.id end
             return nil
         end
 
@@ -115,7 +134,7 @@ return function(mode, language)
             progress_key, progress_until = key, now + DISPLAY_TIME
         end
         if pinned or now < progress_until then
-            return title, false, goal, detail
+            return title, false, goal, detail, card
         end
         return nil
     end

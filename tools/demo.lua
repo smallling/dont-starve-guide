@@ -34,3 +34,26 @@ state.phase, state.stock = "dusk", { cutgrass = 3, log = 2 }
 show(310, "黄昏没带火把")
 state.phase, state.lit, state.stock = "night", true, {}
 show(420, "夜间留在亮处")
+
+-- The same data drives all eight tabs. No client or game files are required here.
+local planner = require("smallling_guide/planner")
+local pinned = require("smallling_guide/guide")("pinned", "zh")
+local sample = {
+    day = 2, phase = "day", edition = "dst", character = "wilson",
+    season = "autumn", season_days = 4,
+    stock = { axe = true, pickaxe = true, log = 4, rocks = 2, monstermeat = 2, berries = 3 },
+    nearby = { rock2 = { distance = 8, dir = 2 } },
+}
+local title, urgent, id, hint, card = pinned(sample, 1, true)
+local auto = { title = title, urgent = urgent, id = id, hint = hint, card = card }
+for page, tab in ipairs(planner.pages) do
+    local view = planner.view(sample, "zh", page, 1, auto)
+    print(("\n[%s] %s"):format(tab.zh, view.title))
+    for _, row in ipairs(view.rows) do
+        local gap = row.need - row.have
+        print(("  %s   %d / %d   %s"):format(row.label, row.have, row.need, gap > 0 and "缺 " .. gap or "已齐"))
+    end
+    print("  " .. view.hint)
+    if view.note then print("  " .. view.note) end
+    if view.footer then print("  " .. view.footer) end
+end

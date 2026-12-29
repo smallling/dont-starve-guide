@@ -1,4 +1,5 @@
 -- Basic survival recipes. Order determines which gathering instruction appears first.
+local list = require("smallling_guide/checklist")
 local materials = {
     twigs = {
         zh = "根树枝", en = "twig", plural = "twigs",
@@ -55,17 +56,16 @@ local recipes = {
 }
 
 local function missing(stock, name, amount)
-    local required = stock.cost and stock.cost[amount] or amount
-    return required - (stock[name] or 0)
+    return list.required(stock, amount) - list.have(stock, name)
 end
 
 local function describe(stock, id, lang, night)
     local recipe = recipes[id]
     local zh = lang == "zh"
+    local card = list.recipe(stock, lang, recipe[lang], recipe.needs, true)
     local parts, first = {}, nil
-    for _, ingredient in ipairs(recipe.needs) do
-        local name = ingredient[1]
-        local n = missing(stock, name, ingredient[2])
+    for _, row in ipairs(card.rows) do
+        local name, n = row.key, row.need - row.have
         if n > 0 then
             local material = materials[name]
             local unit = zh and material.zh or (n > 1 and material.plural or material.en)
@@ -88,7 +88,8 @@ local function describe(stock, id, lang, night)
             hint = zh and "立即制作并装备火把，别停留在黑暗中。" or "Craft and equip a torch now."
         end
     end
-    return title, hint, id
+    card.hint, card.id = hint, id
+    return title, hint, id, card
 end
 
 local function lighting(stock, lang, night, lit)
@@ -116,8 +117,19 @@ end
 return function(lang)
     local seen_science = false
     local zh = lang == "zh"
-    return function(stock, phase, lit)
+    return function(stock, phase, lit, selected)
         seen_science = seen_science or stock.science or stock.knows_pack
+        if recipes[selected] then
+            if selected == "researchlab" and stock.lab_buffered then
+                return zh and "科学机器已预制" or "Science machine ready",
+                    zh and "找块空地放下机器，站在旁边解锁背包。" or "Place it, then stand nearby to prototype a backpack.", "place_lab"
+            end
+            if selected == "campfire" and stock.fire_buffered then
+                return zh and "营火已预制" or "Campfire ready",
+                    zh and "在远离树木的空地放下营火。" or "Place it in a clearing.", "place_fire"
+            end
+            return describe(stock, selected, lang, phase == "night" and not (lit or stock.light))
+        end
         if phase ~= "day" then return lighting(stock, lang, phase == "night", lit) end
         if stock.backpack then
             return zh and "开局目标完成" or "Starter goal complete",

@@ -15,6 +15,9 @@ build: syntax
 test: build
 	@lua5.1 tests/guide.lua
 	@lua5.1 tests/opening.lua
+	@lua5.1 tests/nearby.lua
+	@lua5.1 tests/kitchen.lua
+	@lua5.1 tests/planner.lua
 	@python3 tests/packages.py
 
 check: test

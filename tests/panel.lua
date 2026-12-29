@@ -1,0 +1,298 @@
+-- Exercise the actual installed entry point, widgets and interaction handlers.
+local dst = arg[1] == "dst"
+local ui = dofile(assert(arg[2]))
+package.path, package.cpath = "./scripts/?.lua", ""
+local function run(file, env) setfenv(assert(loadfile(file)), env)() end
+local meta, settings = {}, {}
+run("modinfo.lua", meta)
+for _, option in ipairs(meta.configuration_options) do settings[option.name] = option.default end
+assert(settings.nearby == "on" and meta.version == "0.3.0")
+local function point(x, z)
+    return { GetWorldPosition = function() return x, 0, z end }
+end
+local pass, scans, reads, time = 0, 0, 0, 0
+local function check(value, message) assert(value, message); pass = pass + 1 end
+local world = { state = { phase = "day", cycles = 0, season = "autumn", remainingdaysinseason = 3 } }
+local clock, cave, dead, ghost, lit, temp = world.state, false, false, false, true, 20
+local inventory, counts, hands = { classified = {} }, {}, nil
+function inventory:Has(name, n, all)
+    assert(not all and n == 1)
+    reads = reads + 1
+    return (counts[name] or 0) >= n, counts[name] or 0
+end
+function inventory:GetEquippedItem(slot) return slot == "hands" and hands or nil end
+local health = { value = 1, IsDead = function() return dead end, GetPercent = function(self) return self.value end }
+local meters = { inventory = inventory, health = health, temperature = { GetCurrent = function() return temp end } }
+local player = { prefab = "wilson", Transform = point(0, 0), components = dst and {} or meters, replica = dst and meters or nil }
+function player:IsValid() return true end
+function player:HasTag(tag) return tag == "playerghost" and ghost end
+function player:GetTemperature() return temp end
+function player:IsInLight() return lit end
+player.LightWatcher = { IsInLight = function() return lit end }
+function world:IsCave() return cave end
+function world:HasTag(tag) return tag == "cave" and cave end
+function clock:IsNight() return self.phase == "night" end
+function clock:IsDusk() return self.phase == "dusk" end
+function clock:GetNumCycles() return self.cycles end
+world.components = { seasonmanager = {
+    GetSeasonString = function() return clock.season end,
+    GetDaysLeftInSeason = function() return clock.remainingdaysinseason end,
+    IsAutumn = function() return true end,
+} }
+local targets = {}
+local function add(id, x, z)
+    targets[#targets + 1] = { prefab = id, Transform = point(x, z),
+        IsValid = function() return true end, HasTag = function() return false end }
+end
+local sim = {
+    GetScreenPos = function(_, x, _, z) return ui.width / 2 + x, ui.height / 2 + z end,
+    GetScreenSize = function() return ui.width, ui.height end,
+    FindEntities = function() scans = scans + 1; return targets end,
+}
+local mouse, down, hotkeys = { x = 10, y = 10 }, false, {}
+local screen = { name = "HUD" }
+function screen:IsChatInputScreenOpen() return self.chat end
+local G = {
+    require = require, TheSim = sim, GetTime = function() return time end, CanEntitySeeTarget = function() return true end,
+    KEY_F7 = 288, KEY_F8 = 289, BODYTEXTFONT = "font", CONTROL_ACCEPT = 29, MOUSEBUTTON_LEFT = 1000,
+    EQUIPSLOTS = { HANDS = "hands", BODY = "body", HEAD = "head" },
+    ANCHOR_TOP = "top", ANCHOR_MIDDLE = "middle", SCALEMODE_PROPORTIONAL = "proportional",
+    TheFrontEnd = { GetActiveScreen = function() return screen end },
+    TheInput = {
+        AddKeyDownHandler = function(_, k, fn) hotkeys[k] = fn end,
+        GetScreenPosition = function() return mouse end,
+        IsMouseDown = function(_, k) return k == 1000 and down end,
+    },
+}
+if dst then
+    world.ismastersim = false
+    G.TheNet = { IsDedicated = function() return false end }
+    G.TheWorld, G.ThePlayer = world, player
+else
+    G.GetPlayer = function() return player end
+    G.GetClock = function() return clock end
+    G.GetWorld = function() return world end
+end
+
+local controls, root, label, panel, bar
+local function mount()
+    local attach
+    run("modmain.lua", {
+        GLOBAL = G,
+        GetModConfigData = function(key) return assert(settings[key]) end,
+        AddClassPostConstruct = function(name, fn) assert(name == "widgets/controls"); attach = fn end,
+    })
+    controls = ui.widget("controls")
+    if dst then controls.top_root = controls:AddChild(ui.widget("top_root")) end
+    controls.owner, screen.controls = player, controls
+    attach(controls)
+    local size = #controls.children
+    attach(controls)
+    assert(size == #controls.children)
+    label, root = controls.smallling_guide, controls:find("SurvivalGuide")
+    panel, bar = controls:find("GuidePanel"), controls:find("Guide_drag")
+end
+local function tick()
+    time = time + 1
+    label.inst.tick()
+    if root then root:layout() end
+end
+local function expect(str)
+    local value = root:content()
+    check(value:find(str, 1, true), "missing " .. str .. " in " .. value)
+end
+local function click(id)
+    local b = assert(root:find("Guide_" .. id))
+    check(b:visible(), id .. " not visible")
+    b:OnGainFocus()
+    b.click()
+    b:OnLoseFocus()
+    root:layout()
+end
+
+mount()
+tick()
+expect("指南 F7")
+check(scans == 0 and label:visible() and not panel:visible())
+add("flint", 4, 0)
+counts.twigs = 1
+hotkeys[288]()
+check(panel:visible() and not label:visible() and scans == 1)
+expect("斧头")
+expect("燧石 · 右方约 1 格地皮")
+expect("1 / 1")
+expect("0 / 1")
+local first = panel:find("GuideRow1")
+check(first.children[4].width == 100)
+expect("已齐")
+expect("缺 1")
+check(not panel:find("GuideRow2").children[4]:visible())
+counts.axe, hands = 1, { prefab = "pickaxe" }
+counts.log, counts.rocks = 4, 2
+add("rock2", -8, 0)
+tick()
+expect("科学机器")
+expect("4 / 4")
+expect("金矿石 · 左方约 2 格地皮")
+check(panel:find("GuideRow3").children[4].width == 50)
+expect("缺 2")
+counts.goldnugget, counts.rocks = 1, 9
+tick()
+expect("制作科学机器")
+check(panel:find("GuideRow3").children[4].width == 100)
+expect("9 / 4")
+click("craft")
+expect("斧头")
+click("next")
+expect("镐子")
+click("prev")
+expect("斧头")
+click("prev")
+expect("电子元件")
+click("next")
+expect("斧头")
+click("camp")
+expect("营地选址")
+add("spiderden", 3, 4)
+tick()
+expect("蜘蛛巢")
+click("next")
+expect("石头营火")
+expect("9 / 12")
+click("season")
+expect("提前准备 · 冬季")
+click("next")
+expect("暖石")
+click("kitchen")
+counts.monstermeat, counts.berries = 3, 4
+tick()
+expect("肉丸")
+expect("只放一份怪物肉")
+health.value = 0.15
+tick()
+expect("生命偏低")
+expect("肉丸")
+click("auto")
+expect("生存预警")
+time = time + 10
+tick()
+expect("生存预警")
+health.value = 1
+add("deerclops", 8, -8)
+tick()
+expect("独眼巨鹿")
+targets = {}
+clock.phase, lit = "night", false
+tick()
+expect("身处黑暗")
+expect("火把")
+clock.phase, lit = "day", true
+temp = 2
+tick()
+expect("体温过低")
+temp = 20
+click("combat")
+expect("战前准备")
+click("character")
+expect("威尔逊")
+player.prefab = "wurt"
+tick()
+expect("沃特")
+click("kitchen")
+expect("果酱")
+click("auto")
+cave, lit = true, false
+tick()
+expect("身处黑暗")
+expect("下洞准备")
+click("cave")
+click("next")
+expect("提灯")
+click("next")
+expect("洞穴返程")
+cave, lit = false, true
+click("auto")
+
+-- The drag must stop even if the mouse is released outside the handle.
+check(not bar:OnMouseButton(1001, true))
+check(not bar.running)
+local before = root:GetWorldPosition()
+down = true
+bar:OnMouseButton(1000, true)
+check(bar.running and bar:OnControl(29))
+mouse.x, mouse.y = 10000, -10000
+bar:OnUpdate()
+local moved = root:GetWorldPosition()
+check(moved.x > before.x and moved.y < before.y)
+root:layout()
+down = false
+bar:OnUpdate()
+check(not bar.running)
+for _, size in ipairs({ { 1920, 1080, 1.7 }, { 800, 600, 1.4 }, { 640, 360, 1.2 }, { 1280, 720, 0.75 } }) do
+    ui.width, ui.height, ui.scale = unpack(size)
+    tick()
+    check(bar:visible())
+end
+down = true
+bar:OnMouseButton(1000, true)
+mouse.x, mouse.y = -10000, 10000
+bar:OnUpdate()
+root:layout()
+screen.chat = true
+bar:OnUpdate()
+check(not bar.running)
+hotkeys[288]()
+check(panel:visible())
+screen.chat, down = false, false
+click("fold")
+check(not panel:visible())
+local before_scans = scans
+clock.cycles = 5
+tick()
+check(scans == before_scans)
+click("open")
+expect("科学机器")
+expect("第 6 天")
+if dst then
+    inventory.classified = nil
+    tick()
+    expect("正在同步物品栏")
+    inventory.classified = {}
+end
+dead = true
+tick()
+check(not root:visible())
+dead, ghost = false, true
+tick()
+check(not root:visible())
+ghost = false
+tick()
+check(root:visible())
+
+settings.mode, settings.language, settings.nearby, settings.pin_key = "pinned", "en", "off", "off"
+before_scans = scans
+mount()
+tick()
+expect("Science machine")
+for _, id in ipairs({ "auto", "craft", "camp", "season", "kitchen", "combat", "character", "cave" }) do
+    click(id)
+    local next_button = panel:find("Guide_next")
+    if next_button:visible() then
+        local initial = root:content()
+        for _ = 1, 12 do
+            click("next")
+            if root:content() == initial then break end
+        end
+        check(root:content() == initial, "no loop on " .. id)
+    end
+end
+check(scans == before_scans and not root:content():find("F7"))
+click("fold")
+click("open")
+expect("Cave supplies")
+settings.mode = "alerts"
+local before_reads = reads
+mount()
+tick()
+check(not root and scans == before_scans and reads == before_reads)
+print(("%s ZIP: %d panel interaction checks passed"):format(arg[1]:upper(), pass))

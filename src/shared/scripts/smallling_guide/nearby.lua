@@ -1,4 +1,5 @@
 -- One local, screen-limited query per open-panel sample. Retain no entity references.
+local safe = require("smallling_guide/compat")
 local M = {}
 local pickable = {
     sapling = true, sapling_moon = true, grass = true, reeds = true,
@@ -64,18 +65,23 @@ function M.scan(G, player)
     local sim, can_see = G.TheSim, rawget(G, "CanEntitySeeTarget")
     if not (sim and sim.FindEntities and sim.GetScreenPos and sim.GetScreenSize and can_see
         and player and player.Transform) then return end
-    local x, y, z = player.Transform:GetWorldPosition()
-    local px, py = sim:GetScreenPos(x, y, z)
-    local w, h = sim:GetScreenSize()
-    if not (px and py and w and h) then return end
+    local x, y, z = safe.read(player.Transform, "GetWorldPosition")
+    if not (safe.number(x) and safe.number(y) and safe.number(z)) then return end
+    local px, py = safe.read(sim, "GetScreenPos", x, y, z)
+    local w, h = safe.read(sim, "GetScreenSize")
+    if not (safe.number(px) and safe.number(py) and safe.number(w) and safe.number(h) and w > 0 and h > 0) then return end
     local map = {}
     local radius = 20
-    local found = sim:FindEntities(x, y, z, radius, nil, { "INLIMBO", "NOCLICK", "FX" })
-    for _, item in ipairs(found or {}) do
-        if visible(item, player, can_see) then
-            local tx, ty, tz = item.Transform:GetWorldPosition()
-            local sx, sy = sim:GetScreenPos(tx, ty, tz)
-            if sx and sy and sx >= 0 and sx <= w and sy >= 0 and sy <= h then
+    local found = safe.read(sim, "FindEntities", x, y, z, radius, nil, { "INLIMBO", "NOCLICK", "FX" })
+    if type(found) ~= "table" then return end
+    for _, item in ipairs(found) do
+        if type(item) == "table" and known[item.prefab] and safe.call("visibility", visible, item, player, can_see) then
+            local tx, ty, tz = safe.read(item.Transform, "GetWorldPosition")
+            local sx, sy
+            if safe.number(tx) and safe.number(ty) and safe.number(tz) then
+                sx, sy = safe.read(sim, "GetScreenPos", tx, ty, tz)
+            end
+            if safe.number(sx) and safe.number(sy) and sx >= 0 and sx <= w and sy >= 0 and sy <= h then
                 local dist = math.sqrt((tx - x)^2 + (tz - z)^2)
                 local prev = map[item.prefab]
                 if dist <= radius and (not prev or dist < prev.distance) then

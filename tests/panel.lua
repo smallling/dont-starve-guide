@@ -6,7 +6,7 @@ local function run(file, env) setfenv(assert(loadfile(file)), env)() end
 local meta, settings = {}, {}
 run("modinfo.lua", meta)
 for _, option in ipairs(meta.configuration_options) do settings[option.name] = option.default end
-assert(settings.nearby == "on" and meta.version == "0.3.0")
+assert(settings.nearby == "on" and meta.version == "0.4.0")
 local function point(x, z)
     return { GetWorldPosition = function() return x, 0, z end }
 end
@@ -295,4 +295,95 @@ local before_reads = reads
 mount()
 tick()
 check(not root and scans == before_scans and reads == before_reads)
+
+-- Introduce failures that can occur during world changes and with third-party HUDs.
+-- Keep this block at the end so unexpected integration failures above remain visible.
+local log, messages = print, {}
+local function capture(str)
+    assert(str:match("^%[smallling_guide%]") and not str:find("PRIVATE"))
+    messages[str] = (messages[str] or 0) + 1
+end
+local function broken() error("PRIVATE upstream data must not appear in logs") end
+_G.print = capture
+settings.mode, settings.language, settings.nearby, settings.pin_key = "pinned", "zh", "on", "F7"
+clock.phase, cave, health.value, player.prefab = "day", false, 1, "wilson"
+counts, targets, hands = { twigs = 1 }, {}, nil
+add("flint", 0, 4)
+mount()
+controls.other_mod = { visible = true }
+tick()
+expect("缺 1")
+expect("燧石 · 上方")
+local scans_at_refresh = scans
+click("craft")
+click("auto")
+check(scans == scans_at_refresh, "button clicks must share a scan")
+local has = inventory.Has
+inventory.Has = broken
+tick()
+tick()
+expect("正在同步物品栏")
+health.value = 0.1
+tick()
+expect("生存预警")
+health.value, inventory.Has = 1, has
+tick()
+expect("燧石 · 上方")
+local query = sim.FindEntities
+sim.FindEntities = broken
+tick()
+expect("缺 1")
+check(not panel:content():find("上方"))
+sim.FindEntities = query
+targets[#targets + 1] = { prefab = "flint", Transform = point(1, 0), IsValid = broken }
+tick()
+expect("燧石 · 上方")
+local get_percent = health.GetPercent
+health.GetPercent, meters.hunger = broken, { GetPercent = function() return 0.1 end }
+tick()
+expect("饥饿")
+health.GetPercent, meters.hunger = get_percent, nil
+if not dst then
+    local sm = world.components.seasonmanager
+    local season = sm.GetSeasonString
+    sm.GetSeasonString = broken
+    click("season")
+    expect("季节准备")
+    sm.GetSeasonString = season
+    tick()
+    expect("提前准备")
+    click("auto")
+end
+local method = dst and "GetValidRecipe" or "GetRecipe"
+G[method] = broken
+tick()
+expect("配方不可用")
+G[method] = nil
+tick()
+expect("斧头")
+screen.HasInputFocus = broken
+hotkeys[288]()
+check(panel:visible())
+screen.HasInputFocus = nil
+root.SetScale = broken
+tick()
+check(not root:visible() and label:visible() and label.message:find("斧头"))
+check(controls.other_mod.visible)
+local original = package.loaded["widgets/button"]
+package.loaded["widgets/button"] = broken
+mount()
+tick()
+check(not root:visible() and label:visible())
+package.loaded["widgets/button"] = original
+G.TheInput.AddKeyDownHandler = broken
+mount()
+tick()
+check(not panel:content():find("F7"))
+click("fold")
+click("open")
+check(panel:visible())
+_G.print = log
+local areas = 0
+for _, times in pairs(messages) do assert(times == 1); areas = areas + 1 end
+check(areas >= 8, "the fault injection did not exercise all expected boundaries")
 print(("%s ZIP: %d panel interaction checks passed"):format(arg[1]:upper(), pass))

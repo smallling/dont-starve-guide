@@ -1,5 +1,6 @@
 -- The game supplies all widgets and a tintable square. All coordinates are HUD units.
 local W, H, TRACK = 380, 388, 100
+local safe = require("smallling_guide/compat")
 local palette = {
     body = { 0.055, 0.105, 0.112, 0.96 }, header = { 0.105, 0.215, 0.218, 1 },
     tab = { 0.135, 0.235, 0.235, 1 }, hover = { 0.22, 0.37, 0.36, 1 },
@@ -49,6 +50,8 @@ return function(G, controls, lang, key, pages, actions)
     local Widget, Image = G.require("widgets/widget"), G.require("widgets/image")
     local Text, Button = G.require("widgets/text"), G.require("widgets/button")
     local anchor = (controls.top_root or controls):AddChild(Widget("GuideAnchor"))
+    -- Never expose a partially built panel if a custom widget fails during init.
+    anchor:Hide()
     if not controls.top_root then
         anchor:SetHAnchor(G.ANCHOR_MIDDLE)
         anchor:SetVAnchor(G.ANCHOR_TOP)
@@ -154,7 +157,8 @@ return function(G, controls, lang, key, pages, actions)
     function bar:OnMouseButton(button_id, down)
         if button_id ~= G.MOUSEBUTTON_LEFT then return false end
         if down and actions.active() then
-            local p = G.TheInput:GetScreenPosition()
+            local p = safe.read(G.TheInput, "GetScreenPosition")
+            if not (p and safe.number(p.x) and safe.number(p.y)) then return true end
             drag = { x = p.x, y = p.y, u = u, v = v }
             self:StartUpdating()
         else
@@ -164,10 +168,11 @@ return function(G, controls, lang, key, pages, actions)
     end
     function bar:OnControl(control) return control == G.CONTROL_ACCEPT end
     function bar:OnUpdate()
-        if not drag or not actions.active() or not G.TheInput:IsMouseDown(G.MOUSEBUTTON_LEFT) then
+        if not drag or not actions.active() or not safe.read(G.TheInput, "IsMouseDown", G.MOUSEBUTTON_LEFT) then
             stop()
         else
-            place(G.TheInput:GetScreenPosition())
+            local p = safe.read(G.TheInput, "GetScreenPosition")
+            if not (p and safe.number(p.x) and safe.number(p.y)) or not pcall(place, p) then stop() end
         end
     end
 
@@ -233,6 +238,7 @@ return function(G, controls, lang, key, pages, actions)
     end
 
     root:Hide()
+    anchor:Show()
     return function(visible, view)
         if not visible then stop(); root:Hide(); return end
         place()
@@ -246,5 +252,9 @@ return function(G, controls, lang, key, pages, actions)
             panel:Hide()
             tab:Show()
         end
+    end, function()
+        stop()
+        anchor:Hide()
+        if anchor.Kill then anchor:Kill() end
     end
 end

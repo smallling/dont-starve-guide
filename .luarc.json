@@ -8,6 +8,6 @@
     "name", "description", "author", "version", "forumthread", "api_version",
     "dont_starve_compatible", "reign_of_giants_compatible", "shipwrecked_compatible",
     "hamlet_compatible", "dst_compatible", "client_only_mod", "all_clients_require_mod",
-    "configuration_options"
+    "configuration_options", "icon_atlas", "icon"
   ]
 }

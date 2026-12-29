@@ -1,6 +1,7 @@
 local G = GLOBAL
 if G.TheNet:IsDedicated() then return end
 
+local safe = G.require("smallling_guide/compat")
 local read_player = G.require("smallling_guide/player")
 local make_hud = G.require("smallling_guide/hud")
 
@@ -16,16 +17,17 @@ local function snapshot(controls, expanded)
     local world = G.TheWorld
     if world and world.state then
         local cycles = world.state.cycles
-        state.day = cycles and cycles + 1
-        state.cave = world:HasTag("cave")
-        if not state.cave then state.phase = world.state.phase end
-        if (state.cave or state.phase == "night") and player.IsInLight then
-            state.lit = player:IsInLight()
+        if safe.amount(cycles) then state.day = cycles + 1 end
+        state.cave = safe.read(world, "HasTag", "cave")
+        local phase = world.state.phase
+        if not state.cave and (phase == "day" or phase == "dusk" or phase == "night") then
+            state.phase = phase
         end
+        if state.cave or state.phase == "night" then state.lit = safe.read(player, "IsInLight") end
         if expanded then
             state.player, state.edition = player, "dst"
             state.season, state.season_days = world.state.season, world.state.remainingdaysinseason
-            if player.GetTemperature then state.temperature = player:GetTemperature() end
+            state.temperature = safe.read(player, "GetTemperature")
         end
     end
     -- A joining client can have a replica before its inventory data arrives.

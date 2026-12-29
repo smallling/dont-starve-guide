@@ -3,13 +3,18 @@ local read_inventory = require("smallling_guide/inventory")
 local new_panel = require("smallling_guide/panel")
 local planner = require("smallling_guide/planner")
 local nearby = require("smallling_guide/nearby")
+local safe = require("smallling_guide/compat")
 
 local function active_controls(G)
     local ui = G.TheFrontEnd
-    local screen = ui and ui:GetActiveScreen()
+    local screen = safe.read(ui, "GetActiveScreen")
     if not screen or screen.name ~= "HUD" or ui.textProcessorWidget then return end
-    if screen.HasInputFocus and screen:HasInputFocus() then return end
-    if screen.IsChatInputScreenOpen and screen:IsChatInputScreenOpen() then return end
+    for _, test in ipairs({ "HasInputFocus", "IsChatInputScreenOpen" }) do
+        if screen[test] then
+            local ok, blocked = pcall(screen[test], screen)
+            if not ok or blocked then return end
+        end
+    end
     return screen.controls
 end
 
@@ -18,12 +23,13 @@ local function bind_pin_key(G, key)
     if key ~= "F7" and key ~= "F8" then return end
     local code = G["KEY_" .. key]
     if not code or not G.TheInput or not G.TheInput.AddKeyDownHandler then return end
-    G.TheInput:AddKeyDownHandler(code, function()
+    local bound = pcall(G.TheInput.AddKeyDownHandler, G.TheInput, code, function()
         local controls = active_controls(G)
         local label = controls and controls.smallling_guide
         if label and label.toggle_pin then label.toggle_pin() end
     end)
-    return key
+    if bound then return key end
+    safe.problem("hotkey")
 end
 
 return function(G, snapshot, mode, language, pin_key, nearby_mode)
@@ -54,29 +60,43 @@ return function(G, snapshot, mode, language, pin_key, nearby_mode)
         local update = new_guide(mode, language)
         local pinned = mode == "pinned"
         local last_title, last_hint
-        local draw
+        local draw, dispose
+        local scan_time, last_map
         local page, index, total = 1, 1, 1
 
         local function refresh()
             local expanded = draw ~= nil and pinned
-            local state, source = snapshot(controls, expanded)
+            local now = G.GetTime()
+            local state, source = safe.call("player state", snapshot, controls, expanded)
             if mode ~= "alerts" and state and (expanded or (state.phase and state.day
                 and (pinned or state.day <= 3 or state.phase ~= "day"))) then
-                state.stock = read_inventory(source, G, state.phase, expanded)
+                state.stock = safe.call("inventory", read_inventory, source, G, state.phase, expanded)
                 if expanded and state.stock and nearby_mode ~= "off" then
-                    state.nearby = nearby.scan(G, state.player)
+                    -- Several buttons can fire within one game tick. Do not rescan on each click.
+                    if not scan_time or now < scan_time or now - scan_time >= 0.5 then
+                        last_map = safe.call("nearby", nearby.scan, G, state.player)
+                        scan_time = now
+                    end
+                    state.nearby = last_map
                 end
             end
-            local title, urgent, id, hint, card = update(state, G.GetTime(), pinned)
+            if not expanded or not state or not state.stock then scan_time, last_map = nil, nil end
+            local title, urgent, id, hint, card = update(state, now, pinned)
             if draw then
                 local view
                 if expanded and state then
                     view = planner.view(state, language, page, index,
                         { title = title, urgent = urgent, id = id, hint = hint, card = card })
                     if state.stock then index, total = view.index, view.total end
-                    title, hint = nil, nil
                 end
-                draw(state ~= nil, view)
+                if pcall(draw, state ~= nil, view) then
+                    if view then title, hint = nil, nil end
+                else
+                    -- Preserve compact advice and alerts if a HUD replacement breaks widgets.
+                    safe.problem("panel")
+                    safe.call("panel cleanup", dispose)
+                    draw, dispose = nil, nil
+                end
             end
             if hint and key then
                 local action = language == "en" and (pinned and "Auto" or "Pin")
@@ -110,7 +130,7 @@ return function(G, snapshot, mode, language, pin_key, nearby_mode)
             -- Fall back to compact tips when the host has no screen transform.
             if G.TheSim and G.TheSim.GetScreenSize then
                 local function active() return active_controls(G) == controls end
-                draw = new_panel(G, controls, language, key, planner.pages, {
+                draw, dispose = safe.call("panel setup", new_panel, G, controls, language, key, planner.pages, {
                     active = active,
                     fold = function() if active() then label.toggle_pin() end end,
                     choose = function(value)

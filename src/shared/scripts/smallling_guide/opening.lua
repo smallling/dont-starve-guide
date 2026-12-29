@@ -51,23 +51,45 @@ local recipes = {
     },
     campfire = {
         zh = "营火", en = "Campfire", needs = { { "log", 2 }, { "cutgrass", 3 } },
-        action = { zh = "火把材料不足，去远离树木的空地生火。", en = "Build a fire in a clearing away from trees." },
+        action = { zh = "去远离树木的空地生火。", en = "Build a fire in a clearing away from trees." },
     },
 }
 
-local function missing(stock, name, amount)
-    return list.required(stock, amount) - list.have(stock, name)
+local function requirements(stock, id)
+    return list.ingredients(stock, id, recipes[id].needs, id == "backpack" and 1 or 0)
+end
+
+local function missing(stock, needs, name)
+    for _, part in ipairs(needs or {}) do
+        if part[1] == name then return list.required(stock, part[2]) > list.have(stock, name) end
+    end
+    return false
+end
+
+local function ready(stock, id)
+    local needs = requirements(stock, id)
+    if not needs then return false end
+    for _, part in ipairs(needs) do
+        if list.required(stock, part[2]) > list.have(stock, part[1]) then return false end
+    end
+    return true
 end
 
 local function describe(stock, id, lang, night)
     local recipe = recipes[id]
     local zh = lang == "zh"
-    local card = list.recipe(stock, lang, recipe[lang], recipe.needs, true)
+    local needs, level = requirements(stock, id)
+    if not needs then
+        return recipe[lang], zh and "配方不可用或含特殊消耗，请查看当前制作栏。"
+            or "Check the crafting menu for recipe availability and special costs.", id
+    end
+    local card = list.recipe(stock, lang, recipe[lang], needs, true)
     local parts, first = {}, nil
     for _, row in ipairs(card.rows) do
         local name, n = row.key, row.need - row.have
         if n > 0 then
-            local material = materials[name]
+            local material = materials[name] or { zh = row.label, en = row.label,
+                hint = { zh = "查看当前制作栏，按修改后的配方准备材料。", en = "Check the custom recipe in your crafting menu." } }
             local unit = zh and material.zh or (n > 1 and material.plural or material.en)
             parts[#parts + 1] = n .. " " .. unit
             first = first or material
@@ -82,8 +104,15 @@ local function describe(stock, id, lang, night)
         end
     else
         title = title .. (zh and "材料已齐" or "Materials ready")
-        if id == "backpack" and not (stock.knows_pack or stock.science) then
-            hint = zh and "回到科学机器旁，解锁并制作背包。" or "Return to a science machine to prototype it."
+        if level > (stock.tech or (stock.science and 1 or 0))
+            and not (stock.knows and stock.knows(id)) and not (id == "backpack" and stock.knows_pack) then
+            if level >= 2 then
+                hint = zh and "靠近炼金引擎解锁配方。" or "Prototype this at an alchemy engine."
+            elseif id ~= "backpack" then
+                hint = zh and "靠近科学机器解锁配方。" or "Prototype this at a science machine."
+            else
+                hint = zh and "回到科学机器旁，解锁并制作背包。" or "Return to a science machine to prototype it."
+            end
         elseif id == "torch" and night then
             hint = zh and "立即制作并装备火把，别停留在黑暗中。" or "Craft and equip a torch now."
         end
@@ -106,8 +135,7 @@ local function lighting(stock, lang, night, lit)
         return zh and "营火已预制" or "Campfire ready to place",
             zh and "在远离树木的空地放下营火。" or "Place your fire away from trees.", "place_fire"
     end
-    if (missing(stock, "twigs", 2) > 0 or missing(stock, "cutgrass", 2) > 0)
-        and missing(stock, "log", 2) <= 0 and missing(stock, "cutgrass", 3) <= 0 then
+    if not ready(stock, "torch") and ready(stock, "campfire") then
         return describe(stock, "campfire", lang)
     end
     return describe(stock, "torch", lang, night)
@@ -139,9 +167,11 @@ return function(lang)
         elseif stock.lab_buffered then
             return zh and "科学机器已预制" or "Science machine ready to place",
                 zh and "选好营地，放下机器后靠近它解锁背包。" or "Place it and stand nearby to unlock the backpack.", "place_lab"
-        elseif not stock.axe and missing(stock, "log", 4) > 0 then
+        end
+        local lab = requirements(stock, "researchlab")
+        if not stock.axe and missing(stock, lab, "log") then
             return describe(stock, "axe", lang)
-        elseif not stock.pickaxe and (missing(stock, "rocks", 4) > 0 or missing(stock, "goldnugget", 1) > 0) then
+        elseif not stock.pickaxe and (missing(stock, lab, "rocks") or missing(stock, lab, "goldnugget")) then
             return describe(stock, "pickaxe", lang)
         end
         return describe(stock, "researchlab", lang)

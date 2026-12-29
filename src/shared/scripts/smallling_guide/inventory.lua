@@ -5,79 +5,82 @@ local picks = { "pickaxe", "goldenpickaxe", "multitool_axe_pickaxe", "pickaxe_lu
 local lights = { "torch", "lantern", "minerhat", "lighter", "molehat" }
 local packs = { "backpack", "piggyback", "krampus_sack", "icepack", "spicepack" }
 
-local function owns_any(inv, equipped, names)
-    for _, name in ipairs(names) do
-        if equipped[name] or inv:Has(name, 1) then return true end
-    end
-    return false
-end
+local safe = require("smallling_guide/compat")
 
-local function build_info(stock, builder, G, expanded)
+local function build_info(stock, builder, G)
     if not builder then return end
     if builder.IsBuildBuffered then
-        stock.lab_buffered = builder:IsBuildBuffered("researchlab")
-        stock.fire_buffered = builder:IsBuildBuffered("campfire")
-        if expanded then
-            stock.buffered = function(id) return builder:IsBuildBuffered(id) end
-        end
+        stock.buffered = function(id) return safe.read(builder, "IsBuildBuffered", id) == true end
+        stock.lab_buffered = stock.buffered("researchlab")
+        stock.fire_buffered = stock.buffered("campfire")
     end
-    local tech = builder.GetTechTrees and builder:GetTechTrees() or builder.accessible_tech_trees
-    stock.science = tech and (tech.SCIENCE or 0) >= 1
-    stock.tech = tech and tech.SCIENCE or 0
-    stock.knows_pack = builder.KnowsRecipe and builder:KnowsRecipe("backpack")
-    if expanded and builder.KnowsRecipe then
-        stock.knows = function(id) return builder:KnowsRecipe(id) end
+    local tech = safe.read(builder, "GetTechTrees") or builder.accessible_tech_trees
+    stock.tech = type(tech) == "table" and safe.amount(tech.SCIENCE) and tech.SCIENCE or 0
+    stock.science = stock.tech >= 1
+    if builder.KnowsRecipe then
+        stock.knows = function(id) return safe.read(builder, "KnowsRecipe", id) == true end
+        stock.knows_pack = stock.knows("backpack")
     end
-
-    -- Use the edition's own rounding rule for crafting discounts.
-    local mod = builder.IngredientMod and builder:IngredientMod() or builder.ingredientmod
+    -- Match native rounding even for custom ingredient amounts. Food is not crafting.
+    local mod = safe.read(builder, "IngredientMod") or builder.ingredientmod
     local round = rawget(G, "RoundBiasedUp") or rawget(G, "RoundUp")
-    if type(mod) == "number" and mod > 0 and mod ~= 1 and round then
-        stock.cost = {}
-        for n = 1, 15 do stock.cost[n] = math.max(1, round(n * mod)) end
+    if safe.number(mod) and mod > 0 and mod ~= 1 and round then
+        stock.cost = setmetatable({}, { __index = function(t, amount)
+            local n = safe.call("craft discount", round, amount * mod)
+            t[amount] = safe.amount(n) and math.max(1, n) or amount
+            return t[amount]
+        end })
     end
 end
 
 return function(source, G, phase, expanded)
     local inv = source and source.inventory
     if not inv or not inv.Has then return end
-    local stock = {}
-    for _, name in ipairs(materials) do
-        -- Two arguments include backpack stacks and the cursor, never nearby chests.
-        local _, count = inv:Has(name, 1)
-        if type(count) ~= "number" or count < 0 or count % 1 ~= 0 then return end
-        stock[name] = count
+    local stock, cache, equipped = {}, {}, {}
+    local function count(id)
+        if cache[id] == nil then
+            -- Never pass checkallcontainers. Only count carried stacks, bag and cursor.
+            local _, n = safe.read(inv, "Has", id, 1)
+            if not safe.amount(n) then
+                stock.incomplete = true
+                n = 0
+            end
+            cache[id] = n
+        end
+        return cache[id]
     end
-    local equipped = {}
+    for _, name in ipairs(materials) do stock[name] = count(name) end
+    if stock.incomplete then return end
     if inv.GetEquippedItem and G.EQUIPSLOTS then
-        for _, slot in ipairs({ "HANDS", "BODY", "HEAD" }) do
+        for _, slot in ipairs({ "HANDS", "BODY", "HEAD", "BACK" }) do
             local key = G.EQUIPSLOTS[slot]
-            local item = key and inv:GetEquippedItem(key)
+            local item = key and safe.read(inv, "GetEquippedItem", key)
             if item and item.prefab then equipped[item.prefab] = true end
         end
     end
+    local function owns(id) return equipped[id] or count(id) > 0 end
+    local function any(ids)
+        for _, id in ipairs(ids) do if owns(id) then return true end end
+        return false
+    end
     if phase == "day" or expanded then
-        stock.axe = owns_any(inv, equipped, axes)
-        stock.pickaxe = owns_any(inv, equipped, picks)
-        stock.backpack = owns_any(inv, equipped, packs)
+        stock.axe, stock.pickaxe, stock.backpack = any(axes), any(picks), any(packs)
     end
-    if phase ~= "day" or expanded then
-        stock.light = owns_any(inv, equipped, lights)
-    end
-    if expanded then
-        -- Cache only for this sample. Don't rescan the whole inventory for every recipe.
-        stock.recipe = rawget(G, "GetValidRecipe") or rawget(G, "GetRecipe")
-        local cache = {}
-        stock.count = function(id)
-            if type(stock[id]) == "number" then return stock[id] end
-            if cache[id] == nil then
-                local _, n = inv:Has(id, 1)
-                cache[id] = type(n) == "number" and n >= 0 and n % 1 == 0 and n or 0
+    if phase ~= "day" or expanded then stock.light = any(lights) end
+    stock.count, stock.owns = count, owns
+
+    -- Avoid stale recipes after a world change or live changes by another mod.
+    local get = rawget(G, "GetValidRecipe") or rawget(G, "GetRecipe")
+    if get then
+        local recipes = {}
+        stock.recipe = function(id)
+            if recipes[id] == nil then
+                local data = safe.call("recipe", get, id)
+                recipes[id] = type(data) == "table" and data or false
             end
-            return cache[id]
+            return recipes[id] or nil
         end
-        stock.owns = function(id) return equipped[id] or stock.count(id) > 0 end
     end
-    build_info(stock, source.builder, G, expanded)
+    build_info(stock, source.builder, G)
     return stock
 end

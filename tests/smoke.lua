@@ -11,6 +11,7 @@ run("modinfo.lua", meta)
 assert(meta.api_version == (dst and 10 or 6))
 assert(meta.dst_compatible == dst)
 assert(meta.name and meta.description and meta.version)
+assert(meta.icon == "modicon.tex" and meta.icon_atlas == "modicon.xml")
 if dst then
     assert(meta.client_only_mod and meta.all_clients_require_mod == false)
 else

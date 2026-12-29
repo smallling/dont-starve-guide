@@ -132,4 +132,24 @@ bad_count(-1)
 bad_count(0/0)
 bad_count(1.5)
 bad_count(math.huge)
+
+-- Another mod changes two recipes. Both the route and displayed deficits must change.
+local overrides = {
+    researchlab = { ingredients = { { type = "log", amount = 2 }, { type = "silk", amount = 1 } } },
+    axe = { ingredients = { { type = "twigs", amount = 3 } } },
+    torch = { ingredients = { { type = "twigs", amount = 6 } } },
+    campfire = { ingredients = { { type = "cutgrass", amount = 1 } } },
+}
+local custom = { recipe = function(key) return overrides[key] end, twigs = 2, cutgrass = 1 }
+check_result(custom, "day", "axe", { "1 根树枝" }, "zh")
+custom.log = 2
+check_result(custom, "day", "researchlab", { "1 蜘蛛丝" }, "zh")
+custom.silk = 1
+check_result(custom, "day", "researchlab", {}, "zh")
+check_result(custom, "dusk", "campfire", {}, "zh")
+overrides.researchlab.ingredients[1].amount = 0/0
+local warning, why = check_result(custom, "day", "researchlab", nil, "zh")
+assert(not warning:find("已齐") and why:find("特殊消耗"))
+overrides.researchlab = nil
+check_result(custom, "day", "researchlab", nil, "en")
 print(("Opening: %d inventory, timing and language checks passed"):format(passed))

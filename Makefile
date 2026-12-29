@@ -1,7 +1,11 @@
 export PATH := $(PATH):$(CURDIR)/.tools/bin
 .DEFAULT_GOAL := check
 
-.PHONY: setup syntax build test check demo
+.PHONY: setup syntax build test check demo icon
+
+# Optional maintainer step. Normal builds use the checked-in texture.
+icon:
+	@magick art/guide.png -resize 128x128 -flip -alpha set -define dds:compression=dxt5 -define dds:mipmaps=7 DXT5:- | python3 tools/ktex.py
 
 setup:
 	@sh tools/setup.sh

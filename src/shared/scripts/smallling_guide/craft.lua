@@ -55,21 +55,8 @@ end
 
 local function ingredients(state, id)
     local plan = plans[id]
-    local get = state.stock.recipe
-    if get then
-        local recipe = get(id)
-        if not recipe then return end
-        local needs = {}
-        if not recipe.ingredients or #recipe.ingredients < 1 or #recipe.ingredients > 4
-            or (recipe.character_ingredients and #recipe.character_ingredients > 0)
-            or (recipe.tech_ingredients and #recipe.tech_ingredients > 0) then return end
-        for _, part in ipairs(recipe.ingredients) do
-            if type(part.type) ~= "string" or type(part.amount) ~= "number" or part.amount <= 0 then return end
-            needs[#needs + 1] = { part.type, part.amount }
-        end
-        return needs, (recipe.level and recipe.level.SCIENCE) or plan[3]
-    end
-    return (state.two_seasons and classic[id]) or plan[4], plan[3]
+    local fallback = (state.two_seasons and classic[id]) or plan[4]
+    return list.ingredients(state.stock, id, fallback, plan[3])
 end
 
 local function get_hint(state, key, lang)

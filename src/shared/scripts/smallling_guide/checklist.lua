@@ -1,4 +1,5 @@
 -- All tasks share the same stock counts and labels. Only crafting uses cost discounts.
+local safe = require("smallling_guide/compat")
 local names = {
     twigs = { "树枝", "Twigs" }, cutgrass = { "草", "Grass" }, log = { "木头", "Logs" },
     flint = { "燧石", "Flint" }, rocks = { "石头", "Rocks" }, goldnugget = { "金块", "Gold" },
@@ -36,6 +37,27 @@ end
 
 function M.required(stock, amount)
     return stock.cost and stock.cost[amount] or amount
+end
+
+-- Never guess an ingredient list if the game has removed a recipe, uses a
+-- non-material cost, or the full recipe would not fit in the four-row panel.
+function M.ingredients(stock, id, standard, tech)
+    if not stock.recipe then return standard, tech end
+    local recipe = stock.recipe(id)
+    if type(recipe) ~= "table" or type(recipe.ingredients) ~= "table"
+        or #recipe.ingredients < 1 or #recipe.ingredients > 4 then return end
+    for _, name in ipairs({ "character_ingredients", "tech_ingredients" }) do
+        if recipe[name] and (type(recipe[name]) ~= "table" or next(recipe[name])) then return end
+    end
+    local needs, seen = {}, {}
+    for _, part in ipairs(recipe.ingredients) do
+        if type(part) ~= "table" or type(part.type) ~= "string" or part.type == "" or seen[part.type]
+            or not safe.amount(part.amount) or part.amount < 1 then return end
+        needs[#needs + 1] = { part.type, part.amount }
+        seen[part.type] = true
+    end
+    local level = type(recipe.level) == "table" and recipe.level.SCIENCE
+    return needs, safe.amount(level) and level or tech
 end
 
 function M.owns(stock, key)

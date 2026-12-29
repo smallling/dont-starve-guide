@@ -17,6 +17,8 @@ def build(edition):
     files = {
         "modinfo.lua": metadata,
         "modmain.lua": (base / "modmain.lua").read_bytes(),
+        "modicon.xml": (SHARED / "modicon.xml").read_bytes(),
+        "modicon.tex": (SHARED / "modicon.tex").read_bytes(),
     }
     for path in sorted((SHARED / "scripts").rglob("*.lua")):
         if path.is_symlink() or SHARED.resolve() not in path.resolve().parents:

@@ -67,7 +67,14 @@ function methods:content()
     return table.concat(out, "|")
 end
 function methods:layout()
-    local labels = {}
+    local labels, buttons = {}, {}
+    local panel = self:find("GuidePanel")
+    local background = panel and panel:visible() and panel.children[1]
+    local bounds
+    if background then
+        local p = background:GetWorldPosition()
+        bounds = { x = p.x, y = p.y, dx = p.sx * background.width / 2, dy = p.sy * background.height / 2 }
+    end
     self:walk(function(w)
         local p = w:GetWorldPosition()
         local width, height = w.width, w.height
@@ -76,6 +83,18 @@ function methods:layout()
             local dx, dy = width * p.sx / 2, height * p.sy / 2
             assert(p.x >= dx and p.x + dx <= M.width and p.y >= dy and p.y + dy <= M.height,
                 "panel outside screen: " .. (w.message or w.name))
+            if bounds then
+                assert(math.abs(p.x - bounds.x) + dx <= bounds.dx + 0.01
+                    and math.abs(p.y - bounds.y) + dy <= bounds.dy + 0.01,
+                    "outside panel: " .. (w.message or w.name))
+            end
+            if w.clickable then
+                for _, prev in ipairs(buttons) do
+                    assert(math.abs(prev.x - p.x) >= dx + prev.dx - 0.01 or math.abs(prev.y - p.y) >= dy + prev.dy - 0.01,
+                        "overlapping controls: " .. prev.name .. " / " .. w.parent.name)
+                end
+                buttons[#buttons + 1] = { x = p.x, y = p.y, dx = dx, dy = dy, name = w.parent.name }
+            end
             if w.message then
                 assert(not w.clickable)
                 for _, prev in ipairs(labels) do

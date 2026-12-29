@@ -1,7 +1,7 @@
 export PATH := $(PATH):$(CURDIR)/.tools/bin
 .DEFAULT_GOAL := check
 
-.PHONY: setup syntax build test check demo icon
+.PHONY: setup syntax build test check demo icon stress
 
 # Optional maintainer step. Normal builds use the checked-in texture.
 icon:
@@ -23,9 +23,13 @@ test: build
 	@lua5.1 tests/kitchen.lua
 	@lua5.1 tests/craft.lua
 	@lua5.1 tests/planner.lua
+	@lua5.1 tests/layout.lua
 	@python3 tests/packages.py
 
 check: test
+
+stress: setup
+	@lua5.1 tests/layout.lua 160
 
 demo: setup
 	@lua5.1 tools/demo.lua

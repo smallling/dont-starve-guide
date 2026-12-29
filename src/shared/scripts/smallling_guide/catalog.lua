@@ -7,6 +7,7 @@ local encounters = require("smallling_guide/encounters")
 local field = require("smallling_guide/field")
 local list = require("smallling_guide/checklist")
 local ref = require("smallling_guide/reference")
+local safe = require("smallling_guide/compat")
 local M = {}
 
 M.categories = {
@@ -25,7 +26,7 @@ local function new_entry(id, kind, zh, en)
     return { id = id, kind = kind, zh = zh, en = en, names = names, uses = {}, parts = {} }
 end
 
-function M.build(state)
+local function build(state)
     local index = { all = {}, by_id = {} }
     local function add(id, kind, zh, en)
         local old = index.by_id[id]
@@ -63,6 +64,18 @@ function M.build(state)
         end
     end
     return index
+end
+
+-- The built-in book has no player or inventory references. Only cache those
+-- immutable editions. A live recipe provider always gets a fresh index.
+local defaults = {}
+function M.build(state)
+    if state.stock.recipe then return build(state) end
+    local role = state.character
+    local diet = (role == "wurt" or role == "wathgrithr") and role or "all"
+    local key = safe.region(state) .. "/" .. diet
+    if not defaults[key] then defaults[key] = build(state) end
+    return defaults[key]
 end
 
 -- Drop incomplete UTF-8 tails, controls and pasted newlines. Never execute a

@@ -22,12 +22,12 @@ img{border-radius:12px;width:48px;height:48px}
 .group{gap:0;border:1px solid #c8d6c9;border-radius:10px;padding:3px;background:#fffefa;font-size:14px}
 .group button{border:0;border-radius:7px;background:transparent;padding:5px 13px}
 .group button[aria-pressed=true]{background:var(--pine);color:white}
-main{display:grid;grid-template-columns:minmax(310px, 1fr) minmax(436px, 1.3fr);align-items:center;gap:clamp(32px,5vw,80px);padding:44px 0}
+main{display:grid;grid-template-columns:minmax(310px, 1fr) minmax(436px, 1.3fr);align-items:center;gap:clamp(32px,5vw,80px);padding:34px 0}
 .tag{color:var(--pine);display:flex;align-items:center;gap:10px;font-size:14px}
 .tag:before{content:"";width:28px;height:3px;background:#d59c43}
 h1{font-size:clamp(30px,3vw,40px);line-height:1.3;margin:16px 0}
-#caption{min-height:90px;margin:0;color:#38554f;font-size:17px;line-height:1.8}
-#jump{margin-top:24px;font-size:14px;font-weight:650}
+#caption{min-height:68px;margin:0;color:#38554f;font-size:17px;line-height:1.8}
+#jump{margin-top:16px;font-size:14px;font-weight:650}
 select{width:100%;margin:8px 0 14px;border-radius:10px;background:#fffef8;padding:11px 14px;border:1px solid #b7ccbd;font-size:16px}
 input[type=range]{width:100%;accent-color:var(--pine);cursor:pointer;margin:0;height:24px}
 .tools{margin:20px 0}
@@ -35,14 +35,34 @@ input[type=range]{width:100%;accent-color:var(--pine);cursor:pointer;margin:0;he
 .tools button:last-child{background:var(--pine);color:#fff;border-color:var(--pine)}
 .tools button:not(:disabled):hover{filter:brightness(1.2)}
 small,.help,footer{font-size:14px;color:var(--dim)}
-.help{margin:0}
+.help{margin:12px 0 0}
+.bag{padding:12px 14px 14px;border:1px solid #c6d7c8;border-radius:14px;background:#fffef8;font-size:14px}
+.bag .row{gap:8px}
+.bag b{flex:auto;font-size:15px}
+.bag .row button{color:var(--pine);font-size:14px}
+#supplies{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:9px}
+#supplies:empty{margin:0}
+#supplies button{display:inline-flex;gap:4px;background:#e2eee5;color:#175849;border:none;padding:6px 11px;font-weight:600;border-radius:6px}
+#supplies .target{background:#ffefd0;color:#704b0f}
+#supplies button:hover{filter:brightness(.95)}
+#adjust{display:grid;grid-template-columns:minmax(0,1fr) 76px auto;gap:6px;margin-top:10px}
+#adjust[hidden],#undo[hidden]{display:none}
+#adjust input,#adjust select,#adjust button{padding:6px 8px;font:inherit;color:inherit;border-radius:7px;border:1px solid #b7ccbd;background:white;margin:0;width:100%}
+#adjust button{background:var(--pine);color:white;border-color:var(--pine)}
+#adjust small{grid-column:1/-1;font-size:12px}
+#changes{font-size:13px;color:#2a695e}
+#changes:not(:empty){margin-top:7px}
+#load{display:block;padding:20% 0;text-align:center;color:var(--dim)}
+#load[hidden]{display:none}
 .preview{border-radius:22px;background:#dae5d9;overflow:hidden;border:1px solid #c6d7c8}
 .preview .row{padding:14px 24px;border-bottom:1px solid #c4d5c6;color:#34544a;font-size:14px}
 .row button{font-size:13px;background:none;border:0;padding:0;text-decoration:underline;text-underline-offset:3px}
-#stage{position:relative;height:470px;overflow:hidden;background-image:radial-gradient(#aec6b5 0.7px,transparent 1px);background-size:16px 16px}
+#stage{position:relative;height:510px;overflow:hidden;background-image:radial-gradient(#aec6b5 0.7px,transparent 1px);background-size:16px 16px}
 #display{position:absolute;width:380px;transform-origin:0 0;font-family:"Noto Sans CJK SC","Microsoft YaHei",sans-serif;user-select:none;line-height:1;box-shadow:0 10px 22px #16373319}
 #display>*{position:absolute;transform:translate(-50%,-50%);padding:0;margin:0;white-space:pre;border:0;border-radius:0}
 #display span{pointer-events:none;z-index:1}
+#display input{background:#143735;color:#f7fff9;outline-offset:1px;font:inherit;font-size:17px;line-height:1.2;user-select:text;z-index:2;cursor:text;text-align:center}
+#display input::placeholder{color:#bfd9cf;opacity:1}
 #display button:hover{filter:brightness(1.25)}
 #display [data-action=drag]{cursor:move;touch-action:none}
 #display :focus-visible{outline:2px solid white;outline-offset:-3px}
@@ -85,136 +105,198 @@ kbd{background:#fffdf8;border:1px solid #c8d6c9;border-radius:5px;color:var(--in
   <div id="jump"><label for="scenario">跳转场景</label><select id="scenario"></select></div>
   <input id="progress" type="range" min="0" step="1" aria-label="场景进度">
   <div class="tools"><button id="back">← 上一步</button><button id="next">下一步 →</button></div>
-  <p class="help">点分类或目录查攻略，按 <kbd>F7</kbd> 收起面板，拖动标题栏移位。</p>
+  <div class="bag">
+   <div class="row"><b>模拟背包</b><button id="undo" hidden>撤销</button><button id="edit" aria-expanded="false" aria-controls="adjust">调整数量</button></div>
+   <div id="supplies"></div>
+   <form id="adjust" hidden>
+    <select id="item" aria-label="物品"></select>
+    <input id="amount" aria-label="随身总数" type="number" min="0" max="9999" required step="1" inputmode="numeric">
+    <button>应用</button><small>修改随身总数，不消耗其他材料。切换场景会还原背包。</small>
+   </form>
+   <div id="changes" role="status"></div>
+  </div>
+  <p class="help">试着搜索「二本」并追踪。点材料补齐缺口，按 <kbd>F7</kbd> 收起面板。</p>
  </section>
  <section class="preview" aria-label="模拟面板">
   <div class="row"><b id="game"></b><button id="reset">还原面板</button></div>
-  <div id="stage"><div id="display"></div></div>
+  <div id="stage"><span id="load" role="status">正在载入离线指南…</span><div id="display"></div></div>
  </section>
 </main>
-<footer><span>离线演练使用预设背包和世界状态，不读取游戏或存档。</span><span>实际字体和操作以游戏客户端为准。</span></footer>
-<script type="application/json" id="data">@@FRAMES@@</script>
+<footer><span>模拟背包只在本页有效，不读取游戏或存档。</span><span>实际字体和操作以游戏客户端为准。</span></footer>
+<script id="controller" type="application/json">@@CONTROLLER@@</script>
+<script id="runtime">@@RUNTIME@@</script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
-const data = JSON.parse($('data').textContent);
 const stage = $('stage'), display = $('display');
-let lang = 'zh', edition = 'dst', step = 0, tab = 'auto', index = 0, group = null, folded = false;
+let run, scenes, items, lang = 'zh', edition = 'dst', step = 0;
 let u = .5, v = .4, roomX = 1, roomY = 1, drag;
-const route = () => data.runs[lang][edition];
-const current = () => route()[step].pages[tab];
 const clamp = value => Math.max(0, Math.min(1, value));
+const rows = text => text.split('\n').map(line => line.split('\t'));
+const changes = [];
 
 function place() {
-    const scale = Math.min(1, (stage.clientWidth - 20) / 380, (stage.clientHeight - 20) / 388);
+    const scale = Math.min(1, (stage.clientWidth - 20) / 380, (stage.clientHeight - 20) / 456);
     roomX = Math.max(0, stage.clientWidth - display.offsetWidth * scale - 20);
     roomY = Math.max(0, stage.clientHeight - display.offsetHeight * scale - 20);
     display.style.left = (10 + u * roomX) + 'px';
     display.style.top = (10 + v * roomY) + 'px';
     display.style.transform = 'scale(' + scale + ')';
 }
-function draw() {
-    const page = current();
-    const id = folded ? data.runs[lang].folded[0] : group === null ? page.cards[index] : page.index[group];
-    const nodes = data.frames[id].map(n => data.nodes[n]);
+
+function inventory() {
+    const previous = $('item').value;
+    const list = rows(run('items')).map(([id, zh, en, amount]) => ({id, zh, en, amount:Number(amount)}));
+    list.sort((a, b) => Number(b.amount > 0) - Number(a.amount > 0) || a.zh.localeCompare(b.zh, 'zh-CN'));
+    items = new Map(list.map(entry => [entry.id, entry]));
+    $('item').replaceChildren(...list.map(e => new Option(e.zh + ' × ' + e.amount + '  ·  ' + e.en, e.id)));
+    if (items.has(previous)) $('item').value = previous;
+    $('amount').value = items.get($('item').value).amount;
+    $('undo').hidden = changes.length === 0;
+    const changed = new Set(changes.map(c => c[0]));
+    $('changes').textContent = changed.size ? '已调整　' + [...changed].map(id => items.get(id).zh + ' × ' + items.get(id).amount).join('，') : '';
+}
+function change(id, amount, remember = true) {
+    const item = items.get(id);
+    if (!item || !Number.isInteger(amount) || amount < 0 || amount > 9999) return;
+    if (remember && amount === item.amount) return;
+    if (remember) changes.push([id, item.amount]);
+    draw(run('change', id, amount));
+    $('item').value = id;
+    inventory();
+}
+function supply([type, id, name, have, need]) {
+    const button = document.createElement('button');
+    button.textContent = type === 'target' ? '获得' + name + ' × ' + (need - have) : name + ' +' + (need - have);
+    button.className = type;
+    button.dataset.item = id;
+    button.title = '模拟把' + name + '从 ' + have + ' 增至 ' + need + '，不扣除其他物品';
+    button.onclick = () => change(id, Number(need));
+    $('supplies').append(button);
+}
+function draw(frame) {
+    const nodes = rows(frame);
+    const draft = display.querySelector('input');
+    const prompt = lang === 'zh' ? '输入名称、俗称或代码' : 'Name or item ID';
+    $('load').hidden = true;
+    $('supplies').replaceChildren();
     display.replaceChildren();
-    display.style.width = nodes[0][2] + 'px';
-    display.style.height = nodes[0][3] + 'px';
-    let selected = false;
-    nodes.forEach(([x, y, w, h, color, action, text], i) => {
-        const isButton = action && action !== 'drag';
-        const node = document.createElement(text ? 'span' : isButton ? 'button' : 'div');
+    display.style.width = nodes[0][3] + 'px';
+    display.style.height = nodes[0][4] + 'px';
+    const labels = [];
+    nodes.forEach(([kind, x, y, w, h, color, action, text], i) => {
+        if (kind === 'need' || kind === 'target') return supply(nodes[i]);
+        if (kind === 'text' && text === prompt) return;
+        const isButton = action && action !== 'drag' && kind !== 'edit';
+        const node = document.createElement(kind === 'text' ? 'span' : kind === 'edit' ? 'input' : isButton ? 'button' : 'div');
         const css = node.style;
         css.left = x + 'px';
         css.top = y + 'px';
-        if (text) {
+        if (kind === 'text') {
             node.textContent = text;
-            css.color = selected ? '#0e1a1c' : '#' + color;
+            css.color = '#' + color;
             css.fontSize = h + 'px';
-            selected = false;
+            labels.push([node, Number(w)]);
         } else {
-            selected = action.startsWith('choice_') && group * data.size + Number(action.slice(7)) - 1 === index;
-            css.backgroundColor = selected ? '#ffce77' : '#' + color;
             css.width = w + 'px';
             css.height = h + 'px';
+            if (kind === 'edit') {
+                node.setAttribute('aria-label', prompt);
+                node.placeholder = prompt;
+                node.autocomplete = 'off';
+                node.spellcheck = false;
+                node.value = draft && draft.dataset.query === text ? draft.value : text;
+                node.dataset.query = text;
+                node.onkeydown = event => {
+                    if (event.isComposing || event.keyCode === 229) return;
+                    if (event.key === 'Enter') { event.preventDefault(); use('submit'); }
+                    if (event.key === 'Escape') { node.value = text; node.blur(); }
+                };
+            } else css.backgroundColor = '#' + color;
         }
         if (action) {
             node.dataset.action = action;
             if (isButton) {
-                const label = nodes[i + 1][6];
-                node.setAttribute('aria-label', action === 'next' ? '下一页' : action === 'prev' ? '上一页' : label);
-                if (data.tabs.includes(action)) node.setAttribute('aria-pressed', String(action === tab));
+                const label = nodes[i + 1][7];
+                const alt = {next:'下一页', prev:'上一页', plus:'增加目标数量', minus:'减少目标数量'};
+                node.setAttribute('aria-label', alt[action] || label);
+                if (['auto','craft','camp','season','kitchen','combat','character','cave','route','goal','search'].includes(action)
+                    || action.startsWith('filter_')) node.setAttribute('aria-pressed', String(color.startsWith('ffce')));
             }
         }
         display.append(node);
     });
+    if (!display.querySelector('[data-action=open]') && !$('supplies').children.length) {
+        const hint = document.createElement('small');
+        hint.textContent = '可调整随身物品数量，观察指南的变化。';
+        $('supplies').append(hint);
+    }
     place();
-    // Match the widget's final measurement for fonts installed on this device.
-    display.querySelectorAll('span').forEach(node => {
-        const limit = nodes[Array.prototype.indexOf.call(display.children, node)][2];
-        if (node.offsetWidth > limit + 1) node.style.transform += 'translate(-50%, -50%) scale(' + limit / node.offsetWidth + ')';
+    const measured = labels.map(([node]) => node.offsetWidth);
+    labels.forEach(([node, limit], i) => {
+        if (measured[i] > limit + 1) node.style.transform = 'translate(-50%, -50%) scale(' + limit / measured[i] + ')';
     });
 }
+
 function use(action) {
-    const page = current();
-    if (action === 'fold' || action === 'open') {
-        folded = !folded;
-        group = null;
-    } else if (data.tabs.includes(action)) {
-        tab = action;
-        index = 0;
-        group = null;
-    } else if (action === 'index') {
-        group = group === null ? Math.floor(index / data.size) : null;
-    } else if (action === 'prev' || action === 'next') {
-        const delta = action === 'next' ? 1 : -1;
-        if (group === null) index = (index + delta + page.cards.length) % page.cards.length;
-        else group = (group + delta + page.index.length) % page.index.length;
-    } else if (action.startsWith('choice_') && group !== null) {
-        index = group * data.size + Number(action.slice(7)) - 1;
-        group = null;
-    } else return;
-    draw();
+    if (!action || action === 'drag' || action === 'query') return;
+    const input = display.querySelector('input');
+    const value = input ? Array.from(input.value).slice(0,24).join('') : '';
+    if (input && ['submit','clear','track'].includes(action)) input.dataset.query = '-';
+    draw(run('click', action, value));
 }
-function jump(n) {
-    const steps = route();
-    step = Math.min(steps.length - 1, Math.max(0, n));
-    $('scenario').value = $('progress').value = step;
-    $('counter').textContent = '离线演练　' + String(step + 1).padStart(2, '0') + ' / ' + steps.length;
-    $('title').textContent = steps[step].title;
-    $('caption').textContent = steps[step].caption;
-    $('game').textContent = edition === 'dst' ? '联机版 · 客户端面板' : '单机原版 · 两季世界';
-    $('back').disabled = step === 0;
-    $('next').textContent = step === steps.length - 1 ? '重新开始 ↺' : '下一步 →';
+function selection() {
     document.querySelectorAll('nav button').forEach(b => {
         b.setAttribute('aria-pressed', String(b.dataset.lang === lang || b.dataset.game === edition));
     });
-    tab = steps[step].tab;
-    index = 0;
-    group = null;
-    folded = false;
-    draw();
 }
-route().forEach((entry, i) => $('scenario').add(new Option(String(i + 1).padStart(2, '0') + '　' + entry.title, i)));
-$('progress').max = route().length - 1;
+function jump(n) {
+    step = Math.min(scenes.length - 1, Math.max(0, n));
+    $('scenario').value = $('progress').value = step;
+    $('counter').textContent = '离线演练　' + String(step + 1).padStart(2, '0') + ' / ' + scenes.length;
+    $('title').textContent = scenes[step][0];
+    $('caption').textContent = scenes[step][1];
+    $('game').textContent = edition === 'dst' ? '联机版 · 客户端面板' : '单机原版 · 两季世界';
+    $('back').disabled = step === 0;
+    $('next').textContent = step === scenes.length - 1 ? '重新开始 ↺' : '下一步 →';
+    changes.length = 0;
+    selection();
+    draw(run('new', lang, edition, step + 1));
+    inventory();
+}
+
 $('scenario').onchange = e => jump(Number(e.target.value));
 $('progress').oninput = e => jump(Number(e.target.value));
-$('next').onclick = () => jump((step + 1) % route().length);
+$('next').onclick = () => jump((step + 1) % scenes.length);
 $('back').onclick = () => jump(step - 1);
 $('reset').onclick = () => { u = .5; v = .4; jump(step); };
+$('edit').onclick = () => {
+    $('adjust').hidden = !$('adjust').hidden;
+    $('edit').setAttribute('aria-expanded', String(!$('adjust').hidden));
+    $('edit').textContent = $('adjust').hidden ? '调整数量' : '收起编辑';
+};
+$('item').onchange = () => { $('amount').value = items.get($('item').value).amount; };
+$('adjust').onsubmit = e => {
+    e.preventDefault();
+    change($('item').value, $('amount').valueAsNumber);
+};
+$('undo').onclick = () => {
+    const prev = changes.pop();
+    if (prev) change(prev[0], prev[1], false);
+};
 document.querySelectorAll('[data-game]').forEach(b => b.onclick = () => { edition = b.dataset.game; jump(step); });
 document.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => {
     lang = b.dataset.lang;
-    document.querySelectorAll('[data-lang]').forEach(el => el.setAttribute('aria-pressed', String(el.dataset.lang === lang)));
-    draw();
+    selection();
+    draw(run('language', lang));
 });
 display.onclick = e => {
     const action = e.target.dataset.action;
-    if (!action) return;
+    if (!action || action === 'query' || action === 'drag') return;
     use(action);
     if (e.detail === 0) {
         const next = action === 'open' ? 'fold' : action === 'fold' ? 'open' : action.startsWith('choice_') ? 'index' : action;
-        const control = display.querySelector('[data-action="' + next + '"]');
+        const control = display.querySelector('[data-action="' + next + '"]') || display.querySelector('[data-action=search]');
         if (control) control.focus();
     }
 };
@@ -234,10 +316,20 @@ window.onresize = place;
 document.addEventListener('keydown', e => {
     if (e.key === 'F7' && !e.repeat) {
         e.preventDefault();
-        use(folded ? 'open' : 'fold');
+        if (e.target.tagName !== 'INPUT') use(display.querySelector('[data-action=open]') ? 'open' : 'fold');
     }
 });
-jump(0);
+try {
+    run = window.createGuide(JSON.parse($('controller').textContent));
+    scenes = rows(run('scenes'));
+    scenes.forEach(([title], i) => $('scenario').add(new Option(String(i + 1).padStart(2, '0') + '　' + title, i)));
+    $('progress').max = scenes.length - 1;
+    jump(0);
+} catch (error) {
+    $('load').hidden = false;
+    $('load').textContent = '加载失败，请使用新版浏览器打开完整的 HTML 文件。';
+    throw error;
+}
 </script>
 </body>
 </html>

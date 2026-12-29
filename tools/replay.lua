@@ -1,105 +1,173 @@
--- Export real panel drawing commands from a fixed route. The offline viewer
--- selects these frames. It never reimplements the guide's decisions in JS.
-package.path = "src/shared/scripts/?.lua;" .. package.path
-local ui = dofile("tests/widgets.lua")
+-- The offline viewer and the Lua 5.1 verifier use this same controller.
+-- Only the world sample and widgets are simulated. Planning and button callbacks
+-- come straight from the mod, including search, history and recipe arithmetic.
+local ui = require("widgets")
 local planner = require("smallling_guide/planner")
+local navigator = require("smallling_guide/navigator")
 local new_guide = require("smallling_guide/guide")
 local new_panel = require("smallling_guide/panel")
+local catalog = require("smallling_guide/catalog")
+local book = require("smallling_guide/blueprints")
+local list = require("smallling_guide/checklist")
+local scenes = require("scenarios")
 local G = { require = require, BODYTEXTFONT = "font",
     TheSim = { GetScreenSize = function() return ui.width, ui.height end } }
+local M = { scenes = scenes }
+M.__index = M
 
-local near = { distance = 3, dir = 1 }
-local gold = { rock2 = { distance = 8, dir = 2 } }
-local lab = { researchlab = near }
-local camp = { researchlab = near, firepit = near, rock1 = { distance = 12, dir = 4 } }
-local pack = { backpack = true, axe = true, pickaxe = true, twigs = 1, cutgrass = 2 }
-local route = {
-    { "空手出发", "先看看手边能捡到什么。", {}, { sapling = near, flint = { distance = 8, dir = 3 } } },
-    { "采到树枝", "树枝够了，下一步只找燧石。", { twigs = 1 }, { flint = near } },
-    { "捡到燧石", "两项材料都已集齐，可以制作斧头。", { twigs = 1, flint = 1 } },
-    { "装备斧头", "斧头已经在手上，开始准备采矿工具。", { axe = true, twigs = 1 } },
-    { "寻找金矿", "背包里有 4 根木头和 2 块石头。看看右上方的金矿石。",
-        { axe = true, pickaxe = true, log = 4, rocks = 2 }, gold },
-    { "采矿归来", "科学机器的材料够了。点「制作」可以手动跟踪其他配方。",
-        { axe = true, pickaxe = true, log = 4, rocks = 4, goldnugget = 1 }, gold },
-    { "预制科学机器", "材料已经消耗，现在只需要放下建筑。", { lab_buffered = true } },
-    { "靠近科学机器", "在机器旁解锁背包，还差最后一根树枝。",
-        { science = true, tech = 1, cutgrass = 4, twigs = 3 }, lab },
-    { "背上背包", "眼前已经有科学机器，接下来给营地准备固定火源。", pack, lab },
-    { "准备烹饪锅", "已有 1 块石砖和 5 块石头。再捡 1 块石头，就够精炼另外 2 块石砖。",
-        { backpack = true, pickaxe = true, tech = 1, cutstone = 1, rocks = 5, charcoal = 2, twigs = 4 }, camp },
-    { "用背包配菜", "有 2 块怪物肉和 3 份浆果。这一锅只用 1 块肉。点「目录」可以选别的菜。",
-        { backpack = true, monstermeat = 2, berries = 3 }, camp, "kitchen" },
-    { "黄昏将至", "背包任务让位给照明。此时缺一根做火把的树枝。", pack, nil, "auto", { phase = "dusk" } },
-    { "夜里失去光源", "切到其他栏目，底部的黑暗警告仍会保留。",
-        { backpack = true, twigs = 2, cutgrass = 2 }, nil, "auto", { phase = "night", lit = false } },
-    { "入冬前四天", "准备暖石和冬帽。点「季节」可以逐项查看配方。",
-        { backpack = true, rocks = 8, pickaxe = 1, flint = 2 }, camp, "auto", { day = 17, season_days = 4 } },
-    { "遭遇独眼巨鹿", "角色身上有长矛和木甲。先留好退路，检查治疗和照明。",
-        { backpack = true, spear = 1, armorwood = 1 }, { deerclops = { distance = 12, dir = 4 } },
-        "auto", { day = 30, season = "winter" } },
-    { "战斗中受伤", "生命剩 20%，自动页首先提醒撤退。切回战斗页，仍能看到预警。",
-        pack, { deerclops = near }, "auto", { day = 30, health = 0.2, season = "winter" } },
-    { "带灯下洞", "已经有随身光源，仍需留好返程用的火把材料。打开「洞穴」查看遗迹提示。",
-        { backpack = true, light = true, lantern = 1, cutgrass = 3, twigs = 1, pickaxe = true }, nil,
-        "auto", { day = 31, cave = true, lit = true, season = "winter" } },
-}
-
-local function record(root, display, tag, view)
-    display(true, view)
-    root:layout()
-    local pos = root:find("SurvivalGuide"):GetWorldPosition()
-    print("frame", tag)
-    root:walk(function(w)
-        if not w.color then return end
-        local p = w:GetWorldPosition()
-        local width, height = w.width, w.height
-        if w.message then width, height = w:GetRegionSize() end
-        local action = w.clickable and (w.name == "Guide_drag" and w.name or w.parent.name) or ""
-        local c = w.color
-        local rgba = ("%02x%02x%02x%02x"):format(c[1] * 255, c[2] * 255, c[3] * 255, c[4] * 255)
-        print(w.message and "text" or "box", p.x - pos.x + 190, pos.y - p.y,
-            width * p.sx, height * p.sy, rgba, action, w.message or "")
-    end)
+local function snapshot(edition, step)
+    local example = scenes[step]
+    local single = edition == "ds"
+    local state = { day = step <= 8 and 1 or 2, phase = "day", edition = edition, two_seasons = single,
+        character = "wilson", stock = {}, nearby = example[4] or {},
+        season = single and "summer" or "autumn", season_days = 12 }
+    for key, value in pairs(example[3]) do state.stock[key] = value end
+    for key, value in pairs(example[6] or {}) do state[key] = value end
+    if state.cave then
+        state.phase = nil
+        if single then state.nightmare = nil
+        elseif not state.nightmare then state.nightmare = "warn" end
+    end
+    return state
 end
 
-print("pages", planner.page_size)
-for _, page in ipairs(planner.pages) do print("tab", page.id) end
-for _, lang in ipairs({ "zh", "en" }) do
-    local root = ui.widget("Controls")
-    local display = new_panel(G, root, lang, "F7", planner.pages, {})
-    print("locale", lang)
-    record(root, display, "folded")
-    for _, edition in ipairs({ "ds", "dst" }) do
-        local guide = new_guide("pinned", lang)
-        print("edition", edition)
-        for step, example in ipairs(route) do
-            local single = edition == "ds"
-            local state = { day = step <= 8 and 1 or 2, phase = "day", edition = edition, two_seasons = single,
-                character = "wilson", stock = example[3], nearby = example[4] or {},
-                season = single and "summer" or "autumn", season_days = 12 }
-            for key, value in pairs(example[6] or {}) do state[key] = value end
-            if state.cave then
-                state.phase = nil
-                if not single then state.nightmare = "warn" end
+local function mount(self, lang)
+    local nav = self.nav
+    self.lang, nav.lang = lang, lang
+    local goal = nav.goal
+    if goal then goal.name = self.catalog.by_id[goal.id][lang] end
+    self.update = new_guide("pinned", lang)
+    self.root = ui.widget("Controls")
+    local function command(id, value) nav:act(id, value) end
+    local function send(id) return function(value) command(id, value) end end
+    self.display = new_panel(G, self.root, lang, "F7", planner.pages, {
+        active = function() return true end,
+        command = command, choose = send("choose"), pick = send("pick"), step = send("step"),
+        directory = send("directory"), fold = function()
+            self.folded = not self.folded
+            command("fold")
+        end,
+    })
+end
+
+function M.new(lang, edition, step)
+    local example = assert(scenes[step])
+    local s = snapshot(edition, step)
+    local nav = navigator.new(lang)
+    local self = setmetatable({ nav = nav, state = s, catalog = catalog.build(s) }, M)
+    for i, page in ipairs(planner.pages) do
+        if page.id == example[5] then nav:act("choose", i) end
+    end
+    if example[7] then
+        local entry = self.catalog.by_id[example[7]]
+        nav.goal = { id = entry.id, kind = entry.kind, name = entry[lang], amount = example[8] or 1 }
+        nav:act("goal")
+    end
+    mount(self, lang)
+    return self
+end
+
+local function adjustable(entry)
+    return entry and entry.kind ~= "boss" and not book.structure(entry.id)
+end
+
+function M:change(key, value)
+    assert(adjustable(self.catalog.by_id[key]))
+    assert(type(value) == "number" and value % 1 == 0 and value >= 0 and value <= 9999)
+    local stock = self.state.stock
+    stock[key] = value > 0 and value or nil
+    stock.light = not not (stock.torch or stock.lantern or stock.minerhat or stock.molehat)
+end
+
+function M:draw()
+    local card
+    if not self.folded then
+        local title, urgent, id, hint, info = self.update(self.state, 0, true)
+        card = self.nav:view(self.state, { title = title, urgent = urgent, id = id, hint = hint, card = info })
+    end
+    self.display(true, card)
+    return card
+end
+
+local function push(out, ...)
+    out[#out + 1] = table.concat({ ... }, "\t")
+end
+
+-- Tab-separated drawing instructions. User text is length-limited and cleaned
+-- in the controller and is rendered exclusively as input.value or textContent.
+function M:frame(card)
+    local out = {}
+    local root = self.root
+    local pos = root:find("SurvivalGuide"):GetWorldPosition()
+    root:walk(function(w)
+        if not w.color then return end
+        local p, c = w:GetWorldPosition(), w.color
+        local width, height = w.width, w.height
+        if w.message then width, height = w:GetRegionSize() end
+        local action = ""
+        if w.clickable then
+            action = ((w.editor or w.name == "Guide_drag") and w.name or w.parent.name):sub(7)
+        end
+        local rgba = ("%02x%02x%02x%02x"):format(math.floor(c[1]*255), math.floor(c[2]*255),
+            math.floor(c[3]*255), math.floor(c[4]*255))
+        push(out, w.editor and "edit" or w.message and "text" or "box", p.x - pos.x + 190, pos.y - p.y,
+            width * p.sx, height * p.sy, rgba, action, w.message or "")
+    end)
+    if card then
+        for _, row in ipairs(card.rows) do
+            local entry = self.catalog.by_id[row.key]
+            if adjustable(entry) and row.have < row.need then
+                local actual = list.have(self.state.stock, row.key)
+                push(out, "need", row.key, entry.zh, actual, actual + row.need - row.have)
             end
-            print("step", example[1], example[2], example[5] or "auto")
-            local title, urgent, id, hint, card = guide(state, step * 10, true)
-            local auto = { title = title, urgent = urgent, id = id, hint = hint, card = card }
-            for page, tab in ipairs(planner.pages) do
-                print("page", tab.id)
-                local first = planner.view(state, lang, page, 1, auto)
-                record(root, display, "cards", first)
-                for n = 2, first.total do
-                    record(root, display, "cards", planner.view(state, lang, page, n, auto))
-                end
-                if first.total > 1 then
-                    first.index = 0 -- the browser highlights the user's actual selection
-                    for group = 1, math.ceil(first.total / planner.page_size) do
-                        record(root, display, "index", planner.directory(state, lang, first, group))
-                    end
-                end
+        end
+        local target = self.nav.mode == "goal" and self.nav.goal or self.nav.candidate
+        if target and adjustable(self.catalog.by_id[target.id]) then
+            local actual = list.have(self.state.stock, target.id)
+            if actual < target.amount then
+                push(out, "target", target.id, self.catalog.by_id[target.id].zh, actual, target.amount)
             end
         end
     end
+    return table.concat(out, "\n")
 end
+
+function M:click(id, draft)
+    local b = assert(self.root:find("Guide_" .. id), id)
+    assert(b:visible() and b.click, id)
+    if id == "submit" then
+        self.root:find("Guide_query"):SetString(catalog.clean(draft))
+    end
+    b.click()
+end
+
+function M.browser()
+    local sim
+    return function(command, a, b, c)
+        local out = {}
+        if command == "scenes" then
+            for _, scene in ipairs(scenes) do push(out, scene[1], scene[2]) end
+            return table.concat(out, "\n")
+        elseif command == "new" then
+            sim = M.new(a, b, c)
+        elseif command == "language" then
+            mount(sim, a)
+        elseif command == "items" then
+            for _, entry in ipairs(sim.catalog.all) do
+                if adjustable(entry) then
+                    push(out, entry.id, entry.zh, entry.en, list.have(sim.state.stock, entry.id))
+                end
+            end
+            return table.concat(out, "\n")
+        elseif command == "change" then
+            sim:change(a, b)
+        elseif command == "click" then
+            sim:click(a, b)
+        else
+            error("Unknown replay command")
+        end
+        return sim:frame(sim:draw())
+    end
+end
+
+return M

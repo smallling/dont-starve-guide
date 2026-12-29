@@ -36,6 +36,7 @@ stress: setup
 
 replay: setup
 	@python3 tools/replay.py
+	@if command -v node >/dev/null 2>&1; then node tests/browser.cjs; fi
 
 demo: setup
 	@lua5.1 tools/demo.lua

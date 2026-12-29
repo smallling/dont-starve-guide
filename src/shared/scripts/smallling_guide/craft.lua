@@ -5,6 +5,38 @@ local production = require("smallling_guide/production")
 local M = { available = book.available }
 
 local sources = {
+    smallmeat = { "捕捉兔子或猎取小型动物。", "Trap rabbits or hunt small animals." },
+    monstermeat = { "击败落单的蜘蛛或猎犬。做菜时控制用量。", "Hunt spiders or hounds. Limit the amount used in a dish." },
+    drumstick = { "在浆果丛附近寻找火鸡。", "Look for gobblers near berry bushes." },
+    berries = { "采摘成熟的浆果丛。", "Pick ripe berry bushes." },
+    berries_juicy = { "采摘多汁浆果丛并尽快捡起果实。", "Pick a juicy berry bush and collect the fallen berries." },
+    carrot = { "捡野生胡萝卜，也可以种植。", "Pick wild carrots or grow your own." },
+    bird_egg = { "给鸟笼里的鸟喂可接受的肉类。", "Feed suitable meat to a caged bird." },
+    fishmeat_small = { "处理小型海鱼，或处理钓起的淡水鱼。", "Prepare small ocean fish or pond fish." },
+    fishmeat = { "钓取并处理较大的海鱼。", "Catch and prepare larger ocean fish." },
+    pondfish = { "用淡水钓竿在池塘钓鱼。", "Use a freshwater fishing rod at a pond." },
+    fish = { "在池塘钓鱼，注意岸边的青蛙。", "Fish at a pond. Watch for frogs on the shore." },
+    eel = { "在洞穴深处的池塘钓鳗鱼。", "Fish in ponds deep underground." },
+    pondeel = { "在地下池塘钓到鳗鱼，保留活体。", "Catch an eel in a cave pond and keep it alive." },
+    froglegs = { "在池塘边用陷阱捕捉青蛙。", "Trap frogs at the edge of a pond." },
+    butterflywings = { "晴天在花丛边寻找蝴蝶。", "Hunt butterflies around flowers in daylight." },
+    butter = { "猎取蝴蝶时有很小概率掉落黄油。", "Butter is a rare drop from butterflies." },
+    kelp = { "沿海寻找海带并采收。", "Harvest kelp along the coast." },
+    kelp_dried = { "把海带放上晾肉架晾干。", "Put kelp on a drying rack." },
+    cutlichen = { "深入洞穴，在有苔藓的区域采摘。", "Harvest lichen in the depths of the caves." },
+    acorn = { "秋天砍伐成熟的桦树。", "Chop mature birchnut trees in autumn." },
+    goatmilk = { "击败带电的伏特羊时留意掉落的羊奶。", "Check for milk after fighting a charged volt goat." },
+    cactus_flower = { "夏季穿好护甲再采仙人掌。", "Wear armor to pick desert cacti in summer." },
+    royal_jelly = { "击败蜂王后收集蜂王浆。", "Collect royal jelly after defeating the Bee Queen." },
+    forgetmelots = { "在农田中留意开花的必忘我。", "Look for flowering forget-me-lots in farm plots." },
+    cave_banana = { "采摘洞穴香蕉树。", "Pick bananas from cave banana trees." },
+    tallbirdegg = { "高脚鸟巢里可以找到，注意守巢的亲鸟。", "Look in tallbird nests. Watch for the guarding parent." },
+    fig = { "出海寻找水中木，在树冠下采集无花果。", "Look for figs under giant water tree canopies." },
+    stinger = { "驱离蜂群后，留意蜜蜂掉落的蜂刺。", "Look for bee stingers after the swarm disperses." },
+    blubber = { "在海滩查找鲸鱼留下的鲸脂。", "Look for blubber from beached whales." },
+    palmleaf = { "砍伐椰树，捡起椰树叶。", "Chop palm trees and gather the leaves." },
+    bamboo = { "用砍刀采集竹丛。", "Cut bamboo patches with a machete." },
+    messagebottleempty = { "读完漂流瓶里的信，保留空瓶。", "Read a message in a bottle and keep the empty bottle." },
     fabric = { "用竹子精炼布料，或在城镇商店寻找布料。", "Refine bamboo into cloth or look for cloth at a shop." },
     sand = { "在沙滩找沙堆，用铲子挖沙。", "Use a shovel on sand piles along the beach." },
     limestone = { "在珊瑚礁采集珊瑚，再加工成石灰岩。", "Collect coral at a reef and refine it into limestone." },
@@ -20,7 +52,7 @@ local sources = {
     fireflies = { "夜间带上照明，用捕虫网捕捉萤火虫。", "Bring light and catch fireflies with a bug net at night." },
     seeds = { "留意鸟飞走后掉在地上的种子。", "Look for seeds on the ground after birds fly away." },
     houndstooth = { "猎犬袭击后，在安全时检查掉落物。", "Check for teeth once a hound attack is over." },
-    meat = { "准备生大肉。小肉或怪物肉不能替代。", "Use raw meat. Morsels and monster meat cannot replace it here." },
+    meat = { "从大型动物获取生大肉。制作火腿棒时不能用小肉替代。", "Hunt large animals for raw meat. Morsels cannot be used for ham bats." },
     boneshard = { "用锤子敲碎地上的骸骨。", "Break a skeleton with a hammer." },
     rabbit = { "在兔洞附近放陷阱，留两只活兔。", "Set traps by rabbit holes and keep two live rabbits." },
     mole = { "用矿石引出鼹鼠，再用锤子击晕。", "Lure moleworms with minerals and stun them with a hammer." },
@@ -45,8 +77,19 @@ local sources = {
     lightbulb = { "带备用火把进洞，采摘荧光花。", "Bring a spare torch underground and pick light flowers." },
 }
 
+for _, id in ipairs({ "asparagus", "dragonfruit", "pumpkin", "eggplant", "corn", "pomegranate", "garlic",
+    "pepper", "potato", "tomato", "onion", "watermelon" }) do
+    sources[id] = { "在农田播种，作物成熟后采收。", "Plant seeds on a farm and harvest the mature crop." }
+end
+
+local cooked = { cookedsmallmeat = "smallmeat", cookedmeat = "meat", cookedmonstermeat = "monstermeat" }
 function M.source(key, lang)
-    return sources[key] and sources[key][lang == "en" and 2 or 1]
+    if sources[key] then return sources[key][lang == "en" and 2 or 1] end
+    local raw = cooked[key] or key:match("^(.+)_cooked$")
+    if raw and sources[raw] then
+        local name = book.label(raw, lang)
+        return lang == "en" and ("Roast " .. name .. " over a fire.") or ("将" .. name .. "放在火上烤熟。")
+    end
 end
 
 local function shopping(state, card, lang, id)

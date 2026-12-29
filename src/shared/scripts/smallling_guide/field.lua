@@ -9,7 +9,7 @@ local equipment = {
     { "护甲或头盔", "Armor or helm", { "armorwood", "armorgrass", "armormarble", "footballhat", "wathgrithrhat", "wathgrithr_improvedhat", "armorruins", "ruinshat", "armordragonfly", "armorsnurtleshell" } },
     { "治疗补给", "Healing", { "healingsalve", "bandage", "perogies", "dragonpie", "honeyham", "jellybean" } },
 }
-local function combat_kit(state, lang, boss)
+function M.combat_kit(state, lang, boss)
     local en, stock = lang == "en", state.stock
     local card = { title = en and "Combat kit" or "战前准备", rows = {},
         hint = en and "Wear armor. Check durability, bring healing items and scout a clear escape route."
@@ -62,7 +62,7 @@ function M.combat(state, lang, index)
     local total = 1 + #gear + #pages
     if gear[index - 1] then return craft.card(state, lang, gear[index - 1]), total end
     local selected = pages[index - #gear - 1] or M.threat(state)
-    return combat_kit(state, lang, selected), total
+    return M.combat_kit(state, lang, selected), total
 end
 
 local survivors = {

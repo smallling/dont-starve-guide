@@ -1,6 +1,8 @@
 -- The game supplies all widgets and a tintable square. All coordinates are HUD units.
-local W, H, TRACK = 380, 388, 100
+local W, H, TRACK = 380, 456, 100
 local safe = require("smallling_guide/compat")
+local catalog = require("smallling_guide/catalog")
+local searchbox = require("smallling_guide/searchbox")
 local palette = {
     body = { 0.055, 0.105, 0.112, 0.96 }, header = { 0.105, 0.215, 0.218, 1 },
     tab = { 0.135, 0.235, 0.235, 1 }, hover = { 0.22, 0.37, 0.36, 1 },
@@ -76,6 +78,7 @@ return function(G, controls, lang, key, pages, actions)
         label:SetClickable(false)
         return label
     end
+    local editor
     local function button(parent, id, title, x, y, w, h, fn)
         local b = parent:AddChild(Button())
         b.name = "Guide_" .. id
@@ -102,7 +105,10 @@ return function(G, controls, lang, key, pages, actions)
             selected, title = value, caption_text or title
             style()
         end
-        b:SetOnClick(fn)
+        b:SetOnClick(function()
+            if editor then editor.blur() end
+            fn()
+        end)
         style()
         return b
     end
@@ -121,26 +127,68 @@ return function(G, controls, lang, key, pages, actions)
         local y = -57 - math.floor((i - 1) / 4) * 30
         tabs[i] = button(panel, page.id, page[lang], x, y, 86, 27, function() actions.choose(i) end)
     end
-    local prev = button(panel, "prev", "<", -156, -124, 46, 30, function() actions.step(-1) end)
-    local next_button = button(panel, "next", ">", 156, -124, 46, 30, function() actions.step(1) end)
-    local title = text(panel, 0, -124, 22)
+    local function run(id)
+        return function() actions.command(id) end
+    end
+    local route = button(panel, "route", en and "Route" or "路线", -135, -117, 86, 27, run("route"))
+    local goal = button(panel, "goal", "", -45, -117, 86, 27, run("goal"))
+    local search = button(panel, "search", "", 45, -117, 86, 27, run("search"))
+    local track = button(panel, "track", "", 135, -117, 86, 27, function()
+        editor.show("", true)
+        actions.command("track")
+    end)
+
+    local body = panel:AddChild(Widget("GuideBody"))
+    body:SetPosition(0, -32, 0)
+    local prev = button(body, "prev", "<", -156, -124, 46, 30, function() actions.step(-1) end)
+    local next_button = button(body, "next", ">", 156, -124, 46, 30, function() actions.step(1) end)
+    local title = text(body, 0, -124, 22)
+    local quantities = body:AddChild(Widget("GuideQuantities"))
+    local minus = button(quantities, "minus", "-", -157, -160, 40, 28, run("minus"))
+    local plus = button(quantities, "plus", "+", 66, -160, 40, 28, run("plus"))
+    local amount = text(quantities, -46, -160, 18)
+    button(quantities, "cancel", en and "Untrack" or "取消追踪", 135, -160, 84, 28, run("cancel"))
+
+    local tools = body:AddChild(Widget("GuideSearch"))
+    box(tools, -65, -161, 224, 29, palette.header)
+    local prompt = text(tools, -65, -161, 17)
+    editor = searchbox(G, tools, prompt, actions, palette.text)
+    if editor.available then
+        fit(prompt, en and "Name or item ID" or "输入名称、俗称或代码", 210, palette.muted)
+        button(tools, "clear", en and "Clear" or "清空", 81, -161, 60, 29, function()
+            editor.show("", true)
+            actions.command("query", "")
+        end)
+        button(tools, "submit", en and "Find" or "查找", 146, -161, 62, 29, function()
+            actions.command("query", editor.read())
+        end)
+    else
+        fit(prompt, en and "Browse by category" or "请选择下方分类浏览", 210, palette.muted)
+    end
+    local filters = {}
+    for i, category in ipairs(catalog.categories) do
+        local id = category[1]
+        filters[id] = button(tools, "filter_" .. id, category[en and 3 or 2], -144 + (i-1)*72, -195, 68, 28,
+            function() actions.command("filter", id) end)
+    end
+    local details = body:AddChild(Widget("GuideDetails"))
     local choices = {}
     for i = 1, 10 do
         local x = (i - 1) % 2 == 0 and -90 or 90
         local y = -168 - 34 * math.floor((i - 1) / 2)
-        choices[i] = button(panel, "choice_" .. i, "", x, y, 174, 30, function() actions.pick(i) end)
+        choices[i] = button(details, "choice_" .. i, "", x, y, 174, 30, function() actions.pick(i) end)
     end
     local rows = {}
     for i = 1, 4 do
-        local row = panel:AddChild(Widget("GuideRow" .. i))
+        local row = details:AddChild(Widget("GuideRow" .. i))
         row:SetPosition(0, -158 - (i - 1) * 26, 0)
         box(row, -16, 0, TRACK, 7, palette.track)
         rows[i] = { root = row, label = text(row, -126, 0, 18), count = text(row, 74, 0, 18),
             fill = box(row, -16, 0, TRACK, 7, palette.gold), status = text(row, 144, 0, 17) }
     end
-    local rule = box(panel, 0, 0, W - 32, 1, palette.track)
-    local hints = { text(panel, 0, 0, 19), text(panel, 0, 0, 19), text(panel, 0, 0, 19) }
-    local note, footer = text(panel, 0, 0, 17), text(panel, 0, 0, 18)
+    local rule = box(details, 0, 0, W - 32, 1, palette.track)
+    local hints = { text(details, 0, 0, 19), text(details, 0, 0, 19), text(details, 0, 0, 19) }
+    local note, footer = text(details, 0, 0, 17), text(details, 0, 0, 18)
 
     -- Normalize the position within the safe area so resolution or HUD scale changes
     -- cannot strand the drag handle offscreen. Measure the actual parent transform.
@@ -189,7 +237,7 @@ return function(G, controls, lang, key, pages, actions)
     local function render(view)
         local day = en and "Day " .. view.day or "第 " .. view.day .. " 天"
         local paging = view.total > 1
-        local has_index = paging or view.choices ~= nil
+        local has_index = (view.page ~= 0) and (paging or view.choices ~= nil)
         if has_index then
             directory:Show()
             directory.highlight(view.choices ~= nil, view.choices and (en and "Back" or "返回") or (en and "Index" or "目录"))
@@ -203,6 +251,34 @@ return function(G, controls, lang, key, pages, actions)
         local prefix = has_index and (en and "Guide · " or "指南 · ") or (en and "Guide  /  " or "生存指南  /  ")
         fit(heading, prefix .. day .. (en and "  ·  Drag" or "  ·  拖动"), has_index and 201 or 264, palette.muted)
         for i, b in ipairs(tabs) do b.highlight(view.page == i) end
+        local mode = view.mode
+        local is_goal, is_search = mode == "goal", mode == "search"
+        route.highlight(mode == "route" or mode == "stage")
+        goal.highlight(is_goal, (en and "Goal" or "目标") .. (view.tracked and " *" or ""))
+        local back = mode == "detail"
+        search.highlight(is_search, back and (en and "Back" or "返回") or (en and "Search" or "搜索"))
+        local label = en and "Set goal" or "选目标"
+        if is_goal then label = en and "Change" or "换目标"
+        elseif is_search then label = en and "Reset" or "重置"
+        elseif view.can_track then label = en and "Track" or "追踪" end
+        track.highlight(false, label)
+        editor.show(view.query)
+        if is_search then
+            tools:Show()
+            for id, b in pairs(filters) do b.highlight(id == view.category) end
+        else
+            tools:Hide()
+        end
+        if is_goal then
+            quantities:Show()
+            local adjustable = view.limit > 1
+            if adjustable then minus:Show(); plus:Show() else minus:Hide(); plus:Hide() end
+            fit(amount, view.goal_label .. " × " .. view.quantity, adjustable and 174 or 253, palette.muted)
+        else
+            quantities:Hide()
+        end
+        local extra = is_goal and 34 or is_search and 68 or 0
+        details:SetPosition(0, -extra, 0)
         if paging then prev:Show(); next_button:Show() else prev:Hide(); next_button:Hide() end
         local index = paging and ("  " .. view.index .. "/" .. view.total) or ""
         fit(title, view.title .. index, paging and 254 or W - 30, view.urgent and palette.danger or palette.gold)
@@ -264,7 +340,7 @@ return function(G, controls, lang, key, pages, actions)
         end
         optional(note, view.note, palette.muted)
         optional(footer, view.footer, view.warning and palette.danger or palette.ready)
-        local h = 19 - y
+        local h = 19 - y + 32 + extra
         bg:SetSize(W, h)
         bg:SetPosition(0, -h/2, 0)
     end
@@ -272,6 +348,7 @@ return function(G, controls, lang, key, pages, actions)
     root:Hide()
     anchor:Show()
     return function(visible, view)
+        if not view or not visible then editor.show(nil) end
         if not visible then stop(); root:Hide(); return end
         place()
         root:Show()
@@ -285,6 +362,7 @@ return function(G, controls, lang, key, pages, actions)
             tab:Show()
         end
     end, function()
+        editor.show(nil)
         stop()
         anchor:Hide()
         if anchor.Kill then anchor:Kill() end

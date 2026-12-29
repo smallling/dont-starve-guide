@@ -7,6 +7,8 @@ local cookbook = require("smallling_guide/cookbook")
 local field = require("smallling_guide/field")
 local nearby = require("smallling_guide/nearby")
 
+local journey = require("smallling_guide/journey")
+
 local M = {}
 M.pages = {
     { id = "auto", zh = "自动", en = "Auto" },
@@ -28,7 +30,7 @@ local function manual(state, lang, index)
     local id = items[index] or items[1]
     if index > 6 and items[index] then return craft.card(state, lang, id), #items end
     local title, hint, _, card = new_opening(lang)(state.stock, state.phase, state.lit, id)
-    if not card then card = { title = title, hint = hint, rows = {} } end
+    if not card then card = { title = title, hint = hint, id = id, rows = {} } end
     if id == "backpack" and not (state.stock.knows_pack or state.stock.science) then
         card.note = lang == "en" and "Prototype at a science machine" or "首次制作需靠近科学机器"
     end
@@ -42,14 +44,17 @@ local function automatic(state, lang, auto, boss)
         return { title = en and "Survival alert" or "生存预警", hint = auto.title, rows = {}, urgent = true }
     elseif boss and state.phase ~= "night" and not (state.cave and state.lit == false) then
         return field.combat(state, lang, 1)
-    elseif state.cave then
-        return survival.cave(state, lang, 1)
-    elseif auto.id == "complete" and state.phase == "day" then
-        return survival.followup(state, lang)
+    elseif state.cave or (auto.id == "complete" and state.phase == "day") then
+        local card, stage = journey.recommend(state, lang)
+        card.stage = stage
+        return card
     elseif auto.card then
+        auto.card.stage = state.phase == "day" and 1 or nil
         return auto.card
     elseif auto.hint then
-        return { title = auto.title, rows = {}, hint = auto.hint }
+        local placed = { place_lab = "researchlab", place_fire = "campfire" }
+        return { title = auto.title, rows = {}, hint = auto.hint, id = placed[auto.id],
+            stage = state.phase == "day" and 1 or nil }
     end
     return { title = en and "Survival guide" or "生存指南", rows = {},
         hint = auto.title or (en and "Waiting for the world clock." or "正在等待世界时间同步。") }
@@ -79,6 +84,27 @@ local function danger(state, lang, auto, boss)
     if state.phase == "night" and not state.lit then return en and "Night · check your light" or "夜晚 · 先确认照明" end
 end
 
+function M.decorate(state, lang, auto, card, boss)
+    boss = boss or field.threat(state)
+    local warning = danger(state, lang, auto, boss)
+    if warning then
+        card.footer, card.warning = warning, true
+    elseif not card.footer and card.target and state.nearby then
+        card.footer = nearby.locate(state.nearby, card.target, lang, state.stock)
+        -- The preferred resource may be outside the camera. Still point out
+        -- another visible shortage, but never a stack the player already has.
+        if not card.footer then
+            for _, row in ipairs(card.gather or card.rows) do
+                if row.key and row.key ~= card.target and (row.have or 0) < row.need then
+                    card.footer = nearby.locate(state.nearby, row.key, lang, state.stock)
+                    if card.footer then break end
+                end
+            end
+        end
+    end
+    return card
+end
+
 ---@return table
 function M.view(state, lang, page, index, auto)
     local item, boss = M.pages[page], field.threat(state)
@@ -106,25 +132,9 @@ function M.view(state, lang, page, index, auto)
         card = { title = item[lang], rows = {},
             hint = lang == "en" and "Waiting for this task." or "正在等待任务数据。" }
     end
-    local warning = danger(state, lang, auto, boss)
-    if warning then
-        card.footer, card.warning = warning, true
-    elseif not card.footer and card.target and state.nearby then
-        card.footer = nearby.locate(state.nearby, card.target, lang, state.stock)
-        -- The preferred resource may be outside the camera. Still point out
-        -- another visible shortage, but never a stack the player already has.
-        if not card.footer then
-            for _, row in ipairs(card.gather or card.rows) do
-                if row.key and row.key ~= card.target and (row.have or 0) < row.need then
-                    card.footer = nearby.locate(state.nearby, row.key, lang, state.stock)
-                    if card.footer then break end
-                end
-            end
-        end
-    end
     card.page, card.total, card.day = page, total or 1, state.day or "?"
     card.index = index <= card.total and index or 1
-    return card
+    return M.decorate(state, lang, auto, card, boss)
 end
 
 -- Directory pages have ten choices; opening one never changes the tracked task.

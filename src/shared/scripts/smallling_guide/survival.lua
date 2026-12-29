@@ -1,4 +1,5 @@
 local list = require("smallling_guide/checklist")
+local book = require("smallling_guide/blueprints")
 local craft = require("smallling_guide/craft")
 local nearby = require("smallling_guide/nearby")
 local M = {}
@@ -217,16 +218,19 @@ function M.followup(state, lang)
     local season = M.season(state, lang, 1)
     if season.next_gear and (season.soon or state.season == "aporkalypse") then
         local card = craft.card(state, lang, season.next_gear)
+        card.stage = 3
         card.title = season.title .. " · " .. card.title
         return card
+    end
+    if state.established or (state.nearby and state.nearby.firepit and state.nearby.cookpot
+        and state.nearby.researchlab2 and state.nearby.icebox) then
+        season.stage, season.prepared = 3, not season.next_gear
+        return season
     end
     if camp.next_build and craft.available(state, camp.next_build) then
         local card = craft.card(state, lang, camp.next_build)
         card.footer = en and "Build here if your camp needs one." or "若这里是营地，按需补建。"
         return card
-    end
-    if state.nearby and state.nearby.icebox and state.nearby.firepit and season.next_gear then
-        return season
     end
     if not state.nearby or not (state.nearby.firepit or state.nearby.researchlab or state.nearby.researchlab2) then
         camp.title = en and "Backpack ready · scout a site" or "背包已备好 · 寻找营地"
@@ -265,8 +269,16 @@ function M.cave(state, lang, index)
     end
     local card = { title = en and "Cave supplies" or "下洞准备", rows = {} }
     list.add(card, en and "Light" or "随身光源", stock.light and 1 or 0, 1)
-    list.add(card, en and "Spare twigs" or "备用树枝", list.have(stock, "twigs"), list.required(stock, 2), "twigs")
-    list.add(card, en and "Spare grass" or "备用草", list.have(stock, "cutgrass"), list.required(stock, 2), "cutgrass")
+    local torch = book.ingredients(state, "torch")
+    if torch and #torch <= 2 then
+        for _, part in ipairs(torch) do
+            local label = book.label(part[1], lang)
+            list.add(card, en and "Spare " .. label or "备用" .. label, list.have(stock, part[1]),
+                list.required(stock, part[2]), part[1])
+        end
+    else
+        card.unknown_spare = true
+    end
     list.add(card, en and "Pickaxe" or "镐子", stock.pickaxe and 1 or 0, 1)
     if not stock.light then
         card.hint = en and "Make a torch first. Then pack supplies for a second one."
@@ -276,6 +288,9 @@ function M.cave(state, lang, index)
             or "检查燃料，带好食物。采摘荧光花，用荧光果给提灯补充燃料。"
     end
     card.note = en and "Keep a backup light even near the entrance." or "洞口附近也要留一份备用照明。"
+    if card.unknown_spare then
+        card.note = en and "Check the modified torch recipe for a spare." or "火把配方有变，请在制作栏核对备用照明。"
+    end
     return card, total
 end
 

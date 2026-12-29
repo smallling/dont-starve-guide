@@ -67,7 +67,7 @@ local function recipe(state, lang, entry, portions)
     local needs, used = {}, portions.used
     for _, key in ipairs(portions.order) do needs[#needs + 1] = { key, used[key] } end
     local card = list.recipe(state.stock, lang, entry[lang], needs, false)
-    card.id = entry.id
+    card.id, card.dish = entry.id, entry[lang]
     if card.missing then
         card.hint = en and "Gather the missing food. Use the amount after each slash in the pot."
             or "先补齐缺少的食材。斜杠右边是入锅份数，共四份。"

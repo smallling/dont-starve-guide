@@ -4,6 +4,7 @@ package.path = "src/shared/scripts/?.lua;" .. package.path
 local ui = dofile("tests/widgets.lua")
 local new_panel = require("smallling_guide/panel")
 local planner = require("smallling_guide/planner")
+local navigator = require("smallling_guide/navigator")
 local new_guide = require("smallling_guide/guide")
 local G = { require = require, BODYTEXTFONT = "font",
     TheSim = { GetScreenSize = function() return ui.width, ui.height end } }
@@ -81,6 +82,34 @@ for _, lang in ipairs({ "zh", "en" }) do
                     render(menu)
                 end
                 assert(listed == first.total and selected == 1)
+            end
+        end
+        if s.stock then
+            local nav = navigator.new(lang)
+            local function act(action, value)
+                nav:act(action, value)
+                local view = nav:view(s, auto)
+                render(view)
+                return view
+            end
+            act("route")
+            act("pick", 1)
+            for _ = 2, 5 do act("step", 1) end
+            act("search")
+            act("step", -1)
+            act("query", string.rep("齿", 24))
+            for _, id in ipairs({"researchlab2", "twigs", "minerhat", "deerclops", "meatballs", "icebox"}) do
+                local results = act("query", id)
+                if #results.choices > 0 then
+                    local first = act("pick", 1)
+                    for _ = 2, first.total do act("step", 1) end
+                    if first.can_track then
+                        local goal = act("track")
+                        if goal.limit > 1 then goal = act("plus") end
+                        for _ = 2, goal.total do act("step", 1) end
+                    end
+                    act("search")
+                end
             end
         end
         update(true)

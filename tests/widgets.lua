@@ -37,6 +37,7 @@ function methods:SetColour(...) self.color = { ... } end
 function methods:SetTint(...) self.color = { ... } end
 function methods:SetSize(w, h) assert(w > 0 and h > 0); self.width, self.height = w, h end
 function methods:GetRegionSize()
+    if self.editor then return self.width, self.height end
     local width = 0
     for ch in self.message:gmatch("[^\128-\191][\128-\191]*") do
         width = width + self.fontsize * (#ch == 1 and 0.56 or 1)
@@ -95,8 +96,8 @@ function methods:layout()
                 end
                 buttons[#buttons + 1] = { x = p.x, y = p.y, dx = dx, dy = dy, name = w.parent.name }
             end
-            if w.message then
-                assert(not w.clickable)
+            if w.message and (not w.editor or w.message ~= "") then
+                assert(w.editor or not w.clickable)
                 for _, prev in ipairs(labels) do
                     assert(math.abs(prev.x - p.x) >= dx + prev.dx - 0.01 or math.abs(prev.y - p.y) >= dy + prev.dy - 0.01,
                         "overlapping text: " .. prev.message .. " / " .. w.message)
@@ -124,6 +125,22 @@ loaders.text = function()
         assert(font and type(size) == "number")
         local w = widget("Text")
         w.fontsize, w.message = size, str
+        return w
+    end
+end
+
+loaders.textedit = function()
+    return function(font, size, str)
+        local w = loaders.text()(font, size, str)
+        w.editor, w.editing = true, false
+        function w:SetEditing(on) self.editing = on end
+        function w:GetString() return self.message end
+        function w:SetTextLengthLimit(n) self.limit = n end
+        function w:SetRegionSize(width, height) self:SetSize(width, height) end
+        function w:OnProcess()
+            self:SetEditing(false)
+            self.OnTextEntered(self:GetString())
+        end
         return w
     end
 end

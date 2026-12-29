@@ -1,6 +1,6 @@
 -- Appended to the edition-specific metadata at build time.
 author = "smallling"
-version = "0.4.0"
+version = "0.5.0"
 icon_atlas = "modicon.xml"
 icon = "modicon.tex"
 forumthread = ""

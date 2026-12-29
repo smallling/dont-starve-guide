@@ -23,6 +23,8 @@ test: build
 	@lua5.1 tests/kitchen.lua
 	@lua5.1 tests/craft.lua
 	@lua5.1 tests/production.lua
+	@lua5.1 tests/catalog.lua
+	@lua5.1 tests/navigator.lua
 	@lua5.1 tests/planner.lua
 	@lua5.1 tests/layout.lua
 	@python3 tests/packages.py

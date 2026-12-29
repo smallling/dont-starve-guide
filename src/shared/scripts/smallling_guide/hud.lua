@@ -2,6 +2,7 @@ local new_guide = require("smallling_guide/guide")
 local read_inventory = require("smallling_guide/inventory")
 local new_panel = require("smallling_guide/panel")
 local planner = require("smallling_guide/planner")
+local navigator = require("smallling_guide/navigator")
 local nearby = require("smallling_guide/nearby")
 local safe = require("smallling_guide/compat")
 
@@ -26,7 +27,7 @@ local function bind_pin_key(G, key)
     local bound = pcall(G.TheInput.AddKeyDownHandler, G.TheInput, code, function()
         local controls = active_controls(G)
         local label = controls and controls.smallling_guide
-        if label and label.toggle_pin then label.toggle_pin() end
+        if label and not label.guide_editing and label.toggle_pin then label.toggle_pin() end
     end)
     if bound then return key end
     safe.problem("hotkey")
@@ -62,8 +63,7 @@ return function(G, snapshot, mode, language, pin_key, nearby_mode)
         local last_title, last_hint
         local draw, dispose
         local scan_time, last_map
-        local page, index, total = 1, 1, 1
-        local section, sections
+        local nav = navigator.new(language)
 
         local function refresh()
             local expanded = draw ~= nil and pinned
@@ -86,17 +86,8 @@ return function(G, snapshot, mode, language, pin_key, nearby_mode)
             if draw then
                 local view
                 if expanded and state then
-                    view = planner.view(state, language, page, index,
+                    view = safe.call("guide view", nav.view, nav, state,
                         { title = title, urgent = urgent, id = id, hint = hint, card = card })
-                    if state.stock and not state.stock.incomplete then
-                        index, total = view.index, view.total
-                        if section and total > 1 then
-                            view = planner.directory(state, language, view, section)
-                            section, sections = view.index, view.total
-                        else
-                            section = nil
-                        end
-                    end
                 end
                 if pcall(draw, state ~= nil, view) then
                     if view then title, hint = nil, nil end
@@ -134,41 +125,26 @@ return function(G, snapshot, mode, language, pin_key, nearby_mode)
             key = key or bind_pin_key(G, pin_key or "F7")
             label.toggle_pin = function()
                 pinned = not pinned
-                section = nil
+                nav:act("fold")
                 refresh()
             end
             -- Fall back to compact tips when the host has no screen transform.
             if G.TheSim and G.TheSim.GetScreenSize then
                 local function active() return active_controls(G) == controls end
+                local function command(action, value)
+                    if not active() then return end
+                    nav:act(action, value)
+                    refresh()
+                end
                 draw, dispose = safe.call("panel setup", new_panel, G, controls, language, key, planner.pages, {
                     active = active,
+                    editing = function(value) label.guide_editing = value end,
+                    command = command,
                     fold = function() if active() then label.toggle_pin() end end,
-                    choose = function(value)
-                        if not active() then return end
-                        page, index, section = value, 1, nil
-                        refresh()
-                    end,
-                    step = function(delta)
-                        if not active() then return end
-                        if section and sections then
-                            section = (section - 1 + delta) % sections + 1
-                        else
-                            index = (index - 1 + delta) % total + 1
-                        end
-                        refresh()
-                    end,
-                    directory = function()
-                        if not active() or total <= 1 then return end
-                        if section then section = nil else section = math.ceil(index / planner.page_size) end
-                        refresh()
-                    end,
-                    pick = function(slot)
-                        if not active() or not section then return end
-                        local target = (section - 1) * planner.page_size + slot
-                        if target > total then return end
-                        index, section = target, nil
-                        refresh()
-                    end,
+                    choose = function(value) command("choose", value) end,
+                    step = function(delta) command("step", delta) end,
+                    directory = function() command("directory") end,
+                    pick = function(slot) command("pick", slot) end,
                 })
             end
         end

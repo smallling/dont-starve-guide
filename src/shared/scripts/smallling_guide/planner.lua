@@ -22,7 +22,7 @@ M.pages = {
 local function manual(state, lang, index)
     local items = { "axe", "pickaxe", "researchlab", "backpack", "torch", "campfire" }
     for _, key in ipairs({ "rope", "boards", "cutstone", "papyrus", "hammer", "shovel", "razor", "trap",
-        "bugnet", "fishingrod", "sewing_kit", "bedroll_straw", "boat_repair_kit", "transistor" }) do
+        "bugnet", "fishingrod", "sewing_kit", "bedroll_straw", "boatrepairkit", "armor_lifejacket", "transistor" }) do
         if craft.available(state, key) then items[#items + 1] = key end
     end
     local id = items[index] or items[1]
@@ -40,10 +40,12 @@ local function automatic(state, lang, auto, boss)
     local en = lang == "en"
     if auto.urgent then
         return { title = en and "Survival alert" or "生存预警", hint = auto.title, rows = {}, urgent = true }
-    elseif boss and state.phase ~= "night" then
+    elseif boss and state.phase ~= "night" and not (state.cave and state.lit == false) then
         return field.combat(state, lang, 1)
     elseif state.cave then
         return survival.cave(state, lang, 1)
+    elseif auto.id == "complete" and state.phase == "day" then
+        return survival.followup(state, lang)
     elseif auto.card then
         return auto.card
     elseif auto.hint then
@@ -66,6 +68,9 @@ local function danger(state, lang, auto, boss)
         return en and "Darkness · find light now" or "身处黑暗 · 立刻靠近光源或点亮火把"
     end
     if boss then return nearby.label(state.nearby[boss[1]], boss[en and 3 or 2], lang) end
+    if state.cave and (state.nightmare == "warn" or state.nightmare == "wild") then
+        return en and "Ruins · stay clear of fissures" or "遗迹梦魇警戒 · 远离裂隙和梦魇灯座"
+    end
     if type(state.temperature) == "number" then
         if state.temperature <= 3 then return en and "Cold · warm up now" or "体温过低 · 先取暖" end
         if state.temperature >= 67 then return en and "Hot · cool down now" or "体温过高 · 先降温" end

@@ -30,9 +30,29 @@ function M.global(G, name)
     return M.call(name, rawget(G, name))
 end
 
+local seasons = {
+    { "IsAporkalypse", "aporkalypse" }, { "IsTemperateSeason", "temperate" },
+    { "IsHumidSeason", "humid" }, { "IsLushSeason", "lush" },
+    { "IsMildSeason", "mild" }, { "IsWetSeason", "wet" },
+    { "IsGreenSeason", "green" }, { "IsDrySeason", "dry" },
+    { "IsAutumn", "autumn" }, { "IsWinter", "winter" },
+    { "IsSpring", "spring" }, { "IsSummer", "summer" },
+}
 function M.season(manager)
     local season = M.read(manager, "GetSeasonString")
-    if type(season) == "string" then return string.lower(season) end
+    if type(season) == "string" and season ~= "" then return string.lower(season) end
+    for _, entry in ipairs(seasons) do
+        if M.read(manager, entry[1]) == true then return entry[2] end
+    end
+end
+
+function M.region(state)
+    if state.edition == "dst" then return "dst" end
+    if state.two_seasons then return "classic" end
+    local s = state.season
+    if s == "mild" or s == "wet" or s == "green" or s == "dry" then return "sw" end
+    if s == "temperate" or s == "humid" or s == "lush" or s == "aporkalypse" then return "ham" end
+    return "rog"
 end
 
 function M.number(n)

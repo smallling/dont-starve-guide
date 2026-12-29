@@ -220,8 +220,42 @@ click("next")
 expect("提灯")
 click("next")
 expect("洞穴返程")
+lit, clock.nightmarephase = true, "warn"
+click("next")
+expect("遗迹探索")
+if dst then
+    expect("梦魇周期 · 预警")
+    expect("遗迹梦魇警戒")
+    clock.nightmarephase = "calm"
+    tick()
+    expect("梦魇周期 · 平静")
+    check(not root:content():find("遗迹梦魇警戒"))
+else
+    check(not root:content():find("梦魇周期 ·"))
+end
+clock.nightmarephase = nil
 cave, lit = false, true
 click("auto")
+counts.backpack = 1
+tick()
+expect("提前准备 · 冬季 · 暖石")
+clock.remainingdaysinseason = 5
+tick()
+expect("寻找营地")
+add("researchlab", 2, 0)
+tick()
+expect("石头营火")
+add("firepit", 3, 0)
+tick()
+expect("烹饪锅")
+expect("木炭 x6")
+check(not panel:content():find("石头 x"))
+counts.rocks = 8
+tick()
+expect("石头 x1")
+counts.rocks = 9
+targets, counts.backpack, clock.remainingdaysinseason = {}, nil, 3
+tick()
 
 -- The drag must stop even if the mouse is released outside the handle.
 check(not bar:OnMouseButton(1001, true))
@@ -358,8 +392,12 @@ if not dst then
     local season = sm.GetSeasonString
     sm.GetSeasonString = broken
     click("season")
+    expect("提前准备 · 冬季")
+    local autumn = sm.IsAutumn
+    sm.IsAutumn = nil
+    tick()
     expect("季节准备")
-    sm.GetSeasonString = season
+    sm.GetSeasonString, sm.IsAutumn = season, autumn
     tick()
     expect("提前准备")
     click("auto")

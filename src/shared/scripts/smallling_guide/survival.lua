@@ -43,18 +43,23 @@ local function site(state, lang)
     building("icebox", en and "Ice box" or "冰箱")
     if not risk then
         if map.firepit and not (map.researchlab or map.researchlab2) then
+            card.next_build = "researchlab"
             card.hint = en and "Place a science machine near camp to unlock refined materials and a crock pot."
                 or "接着放一台科学机器，解锁精炼材料和烹饪锅。"
         elseif (map.researchlab or map.researchlab2) and not map.firepit then
+            card.next_build = "firepit"
             card.hint = en and "Set up a permanent fire pit away from trees. Leave room for cooking."
                 or "在远离树林的位置建石头营火，给烹饪区留出空地。"
         elseif map.firepit and not map.cookpot then
+            card.next_build = "cookpot"
             card.hint = en and "Add a crock pot. Keep charcoal production away from buildings."
                 or "建一口烹饪锅。烧木炭时远离营地和树林。"
         elseif map.firepit and not map.researchlab2 then
+            card.next_build = "researchlab2"
             card.hint = en and "Build an alchemy engine next to unlock advanced gear and an ice box."
                 or "升级到炼金引擎，接着解锁进阶装备和冰箱。"
         elseif map.firepit and not map.icebox then
+            card.next_build = "icebox"
             card.hint = en and "Place an ice box next to the crock pot so ingredients are close at hand."
                 or "紧挨烹饪锅放一台冰箱，方便取用食材。"
         elseif map.firepit then
@@ -67,7 +72,7 @@ local function site(state, lang)
 end
 
 local base = { "site", "firepit", "researchlab", "cookpot", "researchlab2", "icebox", "lightning_rod", "firesuppressor",
-    "treasurechest", "meatrack", "birdcage", "beebox", "tent", "chiminea", "sandbag_item" }
+    "treasurechest", "meatrack", "birdcage", "beebox", "tent", "chiminea", "sandbagsmall_item" }
 local function available(state, ids)
     local pages = {}
     for _, id in ipairs(ids) do
@@ -94,17 +99,41 @@ end
 local seasons = {
     autumn = { "秋季", "Autumn", "趁天气温和备好木头和食物，入冬前准备暖石与冬帽。",
         "Stock logs and food. Prepare a thermal stone and a winter hat before winter.",
-        { "heatrock", "winterhat", "firepit" } },
+        { "heatrock", "winterhat", "firepit" }, { "earmuffshat", "beefalohat" } },
     winter = { "冬季", "Winter", "靠近火堆取暖。暖石变热后再出门，随身带好生火材料。",
         "Warm up by a fire. Heat a thermal stone and carry fire supplies before leaving.",
-        { "heatrock", "winterhat", "firepit" } },
+        { "heatrock", "winterhat", "firepit" }, { "earmuffshat", "beefalohat" } },
     spring = { "春季", "Spring", "下雨时撑伞，提前在营地放避雷针。远离发情的牛群。",
         "Carry an umbrella. Add a lightning rod at camp and avoid mating beefalo.",
-        { "umbrella", "lightning_rod", "strawhat" } },
+        { "umbrella", "lightning_rod", "strawhat" }, { "raincoat", "rainhat", "eyebrellahat" } },
     summer = { "夏季", "Summer", "带降温用品出门。常回营地检查可燃建筑与灭火设备的燃料。",
         "Keep cool away from camp. Check fuel and watch for fires at your base.",
-        { "coldfire", "strawhat", "firesuppressor", "heatrock" } },
-    temperate = { "夏季", "Summer", "收集木头与食物，提前准备石头营火、暖石与冬帽。",
+        { "coldfire", "strawhat", "firesuppressor", "heatrock" }, { "coldfirepit", "icehat", "eyebrellahat" } },
+    mild = { "温和季", "Mild season", "沿海岸探路。出海前备好修船工具，趁风暴来临前建防风火炉。",
+        "Scout the coast. Carry a repair kit and build a chiminea before the storms.",
+        { "boatrepairkit", "chiminea", "armor_lifejacket", "lightning_rod" } },
+    wet = { "飓风季", "Hurricane season", "大风会吹走物品，先把散落的物资装箱。用防风火炉，远离大浪。",
+        "Store loose items in a chest. Use a chiminea and stay clear of large waves.",
+        { "chiminea", "lightning_rod", "armor_windbreaker", "boatrepairkit" }, { "raincoat" } },
+    green = { "雨季", "Monsoon season", "趁水洼还小，用沙袋压住积水源头。留好干燥的烹饪和照明区。",
+        "Place sandbags over new puddles early. Keep cooking and lighting areas dry.",
+        { "sandbagsmall_item", "raincoat", "lightning_rod", "boatrepairkit" } },
+    dry = { "旱季", "Dry season", "听见火山警告就离开营地，保持移动躲避落石。提前准备降温路线。",
+        "Leave camp on volcano warnings. Keep moving to dodge debris and plan cooling stops.",
+        { "strawhat", "coldfire", "boatrepairkit", "heatrock" } },
+    temperate = { "温和季", "Temperate season", "先找到城镇和安全的补给点。囤软木和布料，提前做应对浓雾的帽子。",
+        "Find a town and safe supplies. Gather cork and cloth for a pith hat before the fog.",
+        { "pithhat", "lightning_rod", "treasurechest" } },
+    humid = { "潮湿季", "Humid season", "浓雾中佩戴软木帽，雷雨前放好避雷针。趁潮湿时储备荨麻。",
+        "Wear a pith hat in fog. Protect camp from lightning. Gather nettles while it is wet.",
+        { "pithhat", "lightning_rod", "umbrella" }, { "gasmaskhat" } },
+    lush = { "繁茂季", "Lush season", "备好荨麻缓解花粉症，戴防毒面具出门。打喷嚏后检查掉落的物品。",
+        "Carry nettles for hay fever. Wear a gas mask and check for dropped items after sneezing.",
+        { "gasmaskhat", "treasurechest", "healingsalve" } },
+    aporkalypse = { "毁灭季", "Aporkalypse", "准备照明、食物和护甲，避开敌群。寻找遗迹中的日历，调整圆盘结束灾变。",
+        "Pack lights, food and armor. Avoid swarms and adjust the calendar in the ruins.",
+        { "lantern", "armorwood", "footballhat", "healingsalve" } },
+    classic_summer = { "夏季", "Summer", "收集木头与食物，提前准备石头营火、暖石与冬帽。",
         "Gather logs and food. Build a fire pit and make winter gear.",
         { "firepit", "heatrock", "winterhat" } },
     other = { "季节准备", "Season kit", "按当前世界的天气准备保暖、降温或防雨用品，出门带好照明。",
@@ -114,15 +143,18 @@ local seasons = {
 
 function M.season(state, lang, index)
     local en, season, days = lang == "en", state.season, state.season_days
-    if season == "summer" and state.two_seasons then season = "temperate" end
+    if season == "summer" and state.two_seasons then season = "classic_summer" end
     local entry = seasons[season] or seasons.other
     local next_season = ({ autumn = "winter", winter = "spring", spring = "summer", summer = "autumn",
-        temperate = "winter" })[season]
-    if state.two_seasons and season == "winter" then next_season = "temperate" end
+        classic_summer = "winter", mild = "wet", wet = "green", green = "dry", dry = "mild",
+        temperate = "humid", humid = "lush", lush = "temperate" })[season]
+    if state.two_seasons and season == "winter" then next_season = "classic_summer" end
     local known = type(days) == "number" and days >= 0 and days < 1000 and next_season
     local soon = known and days <= 4
     local kit = soon and seasons[next_season] or entry
     local pages = available(state, { "season", unpack(kit[5]) })
+    local main = #pages
+    for _, extra in ipairs(available(state, kit[6] or {})) do pages[#pages + 1] = extra end
     local id = pages[index] or pages[1]
     local name = entry[en and 2 or 1]
     if id == "season" then
@@ -134,13 +166,20 @@ function M.season(state, lang, index)
         if soon then
             card.title = en and ("Prepare for " .. kit[2]) or ("提前准备 · " .. kit[1])
         end
-        local buildings = { firepit = true, lightning_rod = true, firesuppressor = true, coldfire = true }
-        for i = 2, #pages do
+        card.soon = soon
+        local buildings = { firepit = true, lightning_rod = true, firesuppressor = true, coldfire = true,
+            chiminea = true, treasurechest = true }
+        for i = 2, main do
             local key = pages[i]
             local item = craft.card(state, lang, key)
             local ready = list.owns(state.stock, key) or item.ready or (state.nearby and state.nearby[key])
             if ready or state.nearby or not buildings[key] then
                 list.add(card, item.title, ready and 1 or 0, 1)
+                local map = state.nearby
+                local at_camp = map and (map.firepit or map.chiminea or map.researchlab or map.researchlab2)
+                if not ready and #item.rows > 0 and (at_camp or not buildings[key]) then
+                    card.next_gear = card.next_gear or key
+                end
             end
         end
         if #pages > 1 then
@@ -159,15 +198,70 @@ function M.season(state, lang, index)
     return card, #pages
 end
 
+-- Continue the expanded automatic page without claiming that an offscreen
+-- structure is absent. The compact starter popup keeps its completion message.
+function M.followup(state, lang)
+    local en = lang == "en"
+    local camp = site(state, lang)
+    if camp.warning then return camp end
+    local t = state.temperature
+    if type(t) == "number" and t <= 8 then
+        return { title = en and "Warm up" or "优先保暖", rows = {},
+            hint = en and "Warm up at a fire. Heat a thermal stone before leaving and wear winter gear."
+                or "先在火堆旁取暖。暖石热起来再出门，并穿好保暖装备。" }
+    elseif type(t) == "number" and t >= 62 then
+        return { title = en and "Cool down" or "优先降温", rows = {},
+            hint = en and "Leave heat sources. Seek shade or an endothermic fire and use a chilled stone."
+                or "远离热源，在阴凉处或吸热营火旁降温，使用提前冷藏的暖石。" }
+    end
+    local season = M.season(state, lang, 1)
+    if season.next_gear and (season.soon or state.season == "aporkalypse") then
+        local card = craft.card(state, lang, season.next_gear)
+        card.title = season.title .. " · " .. card.title
+        return card
+    end
+    if camp.next_build and craft.available(state, camp.next_build) then
+        local card = craft.card(state, lang, camp.next_build)
+        card.footer = en and "Build here if your camp needs one." or "若这里是营地，按需补建。"
+        return card
+    end
+    if state.nearby and state.nearby.icebox and state.nearby.firepit and season.next_gear then
+        return season
+    end
+    if not state.nearby or not (state.nearby.firepit or state.nearby.researchlab or state.nearby.researchlab2) then
+        camp.title = en and "Backpack ready · scout a site" or "背包已备好 · 寻找营地"
+    end
+    return camp
+end
+
 function M.cave(state, lang, index)
     local en, stock = lang == "en", state.stock
-    if index == 2 then return craft.card(state, lang, "lantern"), 3 end
+    local pages = available(state, { "minerhat", "molehat", "healingsalve", "footballhat" })
+    local total = 4 + #pages
+    if pages[index - 4] then return craft.card(state, lang, pages[index - 4]), total end
+    if index == 2 then return craft.card(state, lang, "lantern"), total end
+    if index == 4 then
+        local card = { title = en and "Ruins expedition" or "遗迹探索", rows = {} }
+        list.add(card, en and "Light" or "光源", stock.light and 1 or 0, 1)
+        list.gear(card, stock, en and "Spare light" or "照明补给", { "lightbulb", "fireflies", "wormlight" })
+        list.gear(card, stock, en and "Armor or helm" or "护甲或头盔", { "armorwood", "footballhat", "wathgrithrhat", "armorruins", "ruinshat" })
+        list.gear(card, stock, en and "Healing" or "治疗补给", { "healingsalve", "bandage", "pocketwatch_heal", "compostwrap" })
+        card.hint = en and "Mark a retreat route. Leave fissures and nightmare lights when the warning starts."
+            or "沿途记下退路。发现梦魇预兆就远离裂隙和梦魇灯座，等周期平静再探索。"
+        local phases = { calm = { "平静", "Calm" }, warn = { "预警", "Warning" },
+            wild = { "暴动", "Wild" }, dawn = { "消退", "Dawn" } }
+        local phase = state.cave and phases[state.nightmare]
+        if phase then
+            card.note = en and ("Nightmare cycle · " .. phase[2]) or ("梦魇周期 · " .. phase[1])
+        end
+        return card, total
+    end
     if index == 3 then
         local card = { title = en and "Return route" or "洞穴返程", rows = {} }
         card.hint = en and "Mark the exit. Keep a light for the way back and dodge falling rocks during quakes."
             or "记下出口，预留一份返程照明。地震时保持移动，躲开落石的阴影。"
         card.note = en and "Turn back before the last light runs low." or "最后一件光源耗尽前就要返程。"
-        return card, 3
+        return card, total
     end
     local card = { title = en and "Cave supplies" or "下洞准备", rows = {} }
     list.add(card, en and "Light" or "随身光源", stock.light and 1 or 0, 1)
@@ -182,7 +276,7 @@ function M.cave(state, lang, index)
             or "检查燃料，带好食物。采摘荧光花，用荧光果给提灯补充燃料。"
     end
     card.note = en and "Keep a backup light even near the entrance." or "洞口附近也要留一份备用照明。"
-    return card, 3
+    return card, total
 end
 
 return M

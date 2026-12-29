@@ -3,6 +3,7 @@ local planner = require("smallling_guide/planner")
 local inventory = require("smallling_guide/inventory")
 local guide = require("smallling_guide/guide")
 local craft = require("smallling_guide/craft")
+local safe = require("smallling_guide/compat")
 local pass = 0
 local function check(ok) assert(ok); pass = pass + 1 end
 
@@ -132,4 +133,67 @@ worn = nil
 s.stock = assert(inventory(source, G, "night", true))
 craft.card(s, "en", "researchlab2")
 check(not s.stock.owns("footballhat") and calls.boards == 2 and calls.gears == 2)
+-- Climate cycles use the edition's own season names. Never guess a date
+-- for the Aporkalypse or show an unavailable expansion-only recipe.
+local cycles = {
+    { "classic", { "summer", "夏季" }, { "winter", "冬季" } },
+    { "rog", { "autumn", "秋季" }, { "winter", "冬季" }, { "spring", "春季" }, { "summer", "夏季" } },
+    { "sw", { "mild", "温和季" }, { "wet", "飓风季" }, { "green", "雨季" }, { "dry", "旱季" } },
+    { "ham", { "temperate", "温和季" }, { "humid", "潮湿季" }, { "lush", "繁茂季" } },
+}
+for _, cycle in ipairs(cycles) do
+    for i = 2, #cycle do
+        local weather = { edition = "ds", season = cycle[i][1], two_seasons = cycle[1] == "classic",
+            stock = {}, day = 8, phase = "day", nearby = {} }
+        local next_name = cycle[i == #cycle and 2 or i + 1][2]
+        check(safe.region(weather) == cycle[1])
+        check(view(weather, 4).title == cycle[i][2])
+        for _, days in ipairs({ 0, 1, 3.5, 4, 4.5, 5, 999, -1, math.huge }) do
+            weather.season_days = days
+            local wanted = days >= 0 and days <= 4 and ("提前准备 · " .. next_name) or cycle[i][2]
+            check(view(weather, 4).title == wanted)
+        end
+        weather.stock.recipe = function(id)
+            if id == "gasmaskhat" or id == "boatrepairkit" or id == "pithhat" or id == "sandbagsmall_item"
+                or id == "chiminea" or id == "armor_lifejacket" or id == "armor_windbreaker" then
+                return { ingredients = { { type = "fabric", amount = 2 } } }
+            end
+        end
+        for page = 2, view(weather, 4).total do
+            local plan = view(weather, 4, page)
+            check(plan.rows[1].label == "布料" and plan.rows[1].need == 2)
+        end
+    end
+end
+check(safe.season({ IsHumidSeason = function() return true end }) == "humid")
+check(safe.season({ GetSeasonString = function() return "MILD" end }) == "mild")
+local done = { edition = "ds", season = "aporkalypse", season_days = 1, day = 70,
+    stock = { backpack = true }, phase = "day" }
+check(view(done, 4).title == "毁灭季" and not view(done, 4).note)
+check(view(done, 1).title:find("提灯"))
+done.edition, done.season = "dst", "autumn"
+done.temperature = 2
+check(view(done, 1).title == "优先保暖")
+done.temperature = 68
+check(view(done, 1).title == "优先降温")
+done.temperature = 22
+check(view(done, 1).title:find("暖石"))
+done.nearby = { houndmound = hit, firepit = hit }
+check(view(done, 1).warning and view(done, 1).footer:find("猎犬丘"))
+done.season_days, done.nearby = 7, { firepit = hit, researchlab = hit }
+check(view(done, 1).title == "烹饪锅")
+done.nearby.cookpot = hit
+check(view(done, 1).title == "炼金引擎")
+done.nearby.researchlab2 = hit
+check(view(done, 1).title == "冰箱")
+done.nearby.icebox = hit
+check(view(done, 1).title == "秋季")
+done.nearby = nil
+check(view(done, 1).title:find("寻找营地") and #view(done, 1).rows == 0)
+done.phase = "night"
+check(view(done, 1).title:find("火把"))
+done.cave, done.lit, done.phase, done.nightmare = true, false, nil, "wild"
+check(view(done, 1).footer:find("黑暗"))
+done.lit = true
+check(view(done, 8, 4).note:find("暴动") and view(done, 1).footer:find("梦魇"))
 print(("Planner: %d page, recipe, safety and language checks passed"):format(pass))

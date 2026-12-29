@@ -52,9 +52,10 @@ local plans = {
     coldfirepit = { "吸热火坑", "Endothermic pit", 2, { { "nitre", 2 }, { "cutstone", 4 }, { "transistor", 2 } } },
     icehat = { "冰帽", "Ice cube", 2, { { "transistor", 2 }, { "rope", 4 }, { "ice", 10 } } },
     -- Only list the DLC-specific pages when a live recipe is available.
-    chiminea = { "石灰石火炉", "Chiminea", 1 }, sandbag_item = { "沙袋", "Sandbag", 2 },
-    boat_repair_kit = { "修船工具", "Boat repair kit", 1 },
-    pithhat = { "软木帽", "Pith hat", 1 }, gasmaskhat = { "防毒面具", "Gas mask", 1 },
+    chiminea = { "石灰石火炉", "Chiminea", 0 }, sandbagsmall_item = { "沙袋", "Sandbag", 1 },
+    boatrepairkit = { "修船工具", "Boat repair kit", 1 },
+    armor_windbreaker = { "防风衣", "Windbreaker", 2 }, armor_lifejacket = { "救生衣", "Life jacket", 1 },
+    pithhat = { "软木帽", "Pith hat", 2 }, gasmaskhat = { "防毒面具", "Gas mask", 2 },
 }
 local classic = {
     researchlab2 = { { "boards", 4 }, { "cutstone", 2 }, { "goldnugget", 6 } },
@@ -63,6 +64,12 @@ local classic = {
 }
 
 local sources = {
+    fabric = { "用竹子精炼布料，或在城镇商店寻找布料。", "Refine bamboo into cloth or look for cloth at a shop." },
+    sand = { "在沙滩找沙堆，用铲子挖沙。", "Use a shovel on sand piles along the beach." },
+    limestone = { "在珊瑚礁采集珊瑚，再加工成石灰岩。", "Collect coral at a reef and refine it into limestone." },
+    cork = { "砍伐软木树，捡起软木。", "Chop cork trees and collect cork." },
+    vine = { "带上砍刀，在丛林中收集藤蔓。", "Bring a machete and collect vines in the jungle." },
+    peagawkfeather = { "接近孔雀，趁它藏起来时采集羽毛。", "Approach a peagawk and pluck feathers when it hides." },
     cutreeds = { "去沼泽边缘采芦苇，小心地上的触手。", "Pick reeds at the marsh edge. Watch for tentacles." },
     ash = { "在远离建筑的空地烧一小份草，熄灭后收集灰烬。", "Burn a tuft of cut grass away from camp. Collect the ashes." },
     spidergland = { "小心引出落单的蜘蛛，击败后寻找蜘蛛腺体。", "Lure out single spiders and check for glands after the fight." },
@@ -109,9 +116,10 @@ local function ingredients(state, id)
     local plan = plans[id]
     local fallback = (state.two_seasons and classic[id]) or plan[4]
     local tech = plan[3]
-    if state.edition == "ds" then
+    if state.edition == "ds" and id == "beebox" then tech = 1 end
+    if state.two_seasons then
         if id == "hammer" then fallback = { { "twigs", 3 }, { "rocks", 3 }, { "rope", 2 } } end
-        if id == "hammer" or id == "strawhat" or id == "earmuffshat" or id == "beebox" then tech = 1 end
+        if id == "hammer" or id == "strawhat" or id == "earmuffshat" then tech = 1 end
     end
     return list.ingredients(state.stock, id, fallback, tech)
 end

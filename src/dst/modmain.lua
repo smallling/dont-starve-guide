@@ -27,6 +27,7 @@ local function snapshot(controls, expanded)
         if expanded then
             state.player, state.edition = player, "dst"
             state.season, state.season_days = world.state.season, world.state.remainingdaysinseason
+            if state.cave then state.nightmare = world.state.nightmarephase end
             state.temperature = safe.read(player, "GetTemperature")
         end
     end

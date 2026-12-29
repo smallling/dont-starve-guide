@@ -1,0 +1,38 @@
+"""Validate the actual installable ZIPs. Each edition runs in a fresh Lua VM."""
+
+import subprocess
+import tempfile
+from pathlib import Path
+from zipfile import ZipFile
+
+ROOT = Path(__file__).resolve().parents[1]
+DIST = ROOT / "dist"
+
+
+def check(edition):
+    folder = f"dont_starve_guide_{edition}"
+    required = {
+        "modmain.lua",
+        "modinfo.lua",
+        "scripts/smallling_guide/player.lua",
+        "scripts/smallling_guide/guide.lua",
+        "scripts/smallling_guide/hud.lua",
+    }
+    with tempfile.TemporaryDirectory(dir=DIST) as staging:
+        with ZipFile(DIST / f"dont-starve-guide-{edition}.zip") as archive:
+            expected = sorted(f"{folder}/{name}" for name in required)
+            if sorted(archive.namelist()) != expected or archive.testzip() is not None:
+                raise ValueError(f"Bad {edition} archive or unexpected files")
+            for name in expected:
+                archive.read(name).decode("utf-8")
+            archive.extractall(staging)
+        subprocess.run(
+            ["lua5.1", str(ROOT / "tests/smoke.lua"), edition],
+            cwd=Path(staging) / folder,
+            check=True,
+        )
+
+
+if __name__ == "__main__":
+    for target in ("ds", "dst"):
+        check(target)

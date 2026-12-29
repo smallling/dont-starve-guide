@@ -63,6 +63,7 @@ return function(G, snapshot, mode, language, pin_key, nearby_mode)
         local draw, dispose
         local scan_time, last_map
         local page, index, total = 1, 1, 1
+        local section, sections
 
         local function refresh()
             local expanded = draw ~= nil and pinned
@@ -87,7 +88,15 @@ return function(G, snapshot, mode, language, pin_key, nearby_mode)
                 if expanded and state then
                     view = planner.view(state, language, page, index,
                         { title = title, urgent = urgent, id = id, hint = hint, card = card })
-                    if state.stock then index, total = view.index, view.total end
+                    if state.stock then
+                        index, total = view.index, view.total
+                        if section and total > 1 then
+                            view = planner.directory(state, language, view, section)
+                            section, sections = view.index, view.total
+                        else
+                            section = nil
+                        end
+                    end
                 end
                 if pcall(draw, state ~= nil, view) then
                     if view then title, hint = nil, nil end
@@ -125,6 +134,7 @@ return function(G, snapshot, mode, language, pin_key, nearby_mode)
             key = key or bind_pin_key(G, pin_key or "F7")
             label.toggle_pin = function()
                 pinned = not pinned
+                section = nil
                 refresh()
             end
             -- Fall back to compact tips when the host has no screen transform.
@@ -135,12 +145,28 @@ return function(G, snapshot, mode, language, pin_key, nearby_mode)
                     fold = function() if active() then label.toggle_pin() end end,
                     choose = function(value)
                         if not active() then return end
-                        page, index = value, 1
+                        page, index, section = value, 1, nil
                         refresh()
                     end,
                     step = function(delta)
                         if not active() then return end
-                        index = (index - 1 + delta) % total + 1
+                        if section and sections then
+                            section = (section - 1 + delta) % sections + 1
+                        else
+                            index = (index - 1 + delta) % total + 1
+                        end
+                        refresh()
+                    end,
+                    directory = function()
+                        if not active() or total <= 1 then return end
+                        if section then section = nil else section = math.ceil(index / planner.page_size) end
+                        refresh()
+                    end,
+                    pick = function(slot)
+                        if not active() or not section then return end
+                        local target = (section - 1) * planner.page_size + slot
+                        if target > total then return end
+                        index, section = target, nil
                         refresh()
                     end,
                 })

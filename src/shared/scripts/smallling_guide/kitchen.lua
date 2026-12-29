@@ -1,49 +1,75 @@
--- A small book of deterministic four-slot combinations, not a simulator of every
--- modded pot rule. Never call CalculateRecipe: that can consume gameplay RNG.
+-- Check concrete combinations without calling CalculateRecipe or consuming game RNG.
 local list = require("smallling_guide/checklist")
-local small = { "smallmeat", "cookedsmallmeat", "monstermeat", "cookedmonstermeat",
-    "drumstick", "drumstick_cooked", "meat", "cookedmeat" }
-local large = { "meat", "cookedmeat" }
-local fruits = { "berries", "berries_cooked" }
-local veg = { "carrot", "carrot_cooked" }
-local eggs = { "bird_egg", "bird_egg_cooked" }
+local cookbook = require("smallling_guide/cookbook")
 
-local dishes = {
-    { "meatballs", "肉丸", "Meatballs", true, { { small, 1 }, { "filler", 3 } } },
-    { "perogies", "饺子", "Pierogi", true, { { eggs, 1 }, { small, 1 }, { veg, 1 }, { "filler", 1 } } },
-    { "bonestew", "炖肉汤", "Meaty stew", true, { { large, 3 }, { "filler", 1 } } },
-    { "honeyham", "蜜汁火腿", "Honey ham", true, { { large, 2 }, { { "honey" }, 1 }, { "filler", 1 } } },
-    { "jammypreserves", "果酱", "Jam", false, { { fruits, 4 } } },
-    { "ratatouille", "蔬菜杂烩", "Ratatouille", false, { { veg, 1 }, { "vegfill", 3 } } },
+local benefits = {
+    food = { "补充饱食度", "For hunger" },
+    feast = { "饱食度较高，别浪费在快饱时。", "Very filling. Save for an empty stomach." },
+    heal = { "适合恢复生命", "For healing" },
+    mind = { "适合恢复理智", "For sanity" },
+    taffy = { "恢复理智，但会损失少量生命。", "Sanity boost at a small health cost." },
+    warm = { "暂时升温，仍需准备保暖装备。", "Warms briefly. Keep winter gear handy." },
+    cool = { "暂时降温，仍需准备避暑用品。", "Cools briefly. Keep summer gear handy." },
 }
 
-local function recipe(state, lang, dish)
-    local en, stock = lang == "en", state.stock
-    local used, order = {}, {}
-    local function take(id, n)
-        if not used[id] then order[#order + 1] = id end
-        used[id] = (used[id] or 0) + n
-    end
-    for _, group in ipairs(dish[5]) do
-        local options, remaining = group[1], group[2]
-        if type(options) == "string" then
-            local allow_ice = options == "filler" and state.edition == "dst"
-            options = { "berries", "berries_cooked", "carrot", "carrot_cooked" }
-            if allow_ice then options[#options + 1] = "ice" end
+local function allocation(state, pattern)
+    local used, order, missing = {}, {}, 0
+    for _, key in ipairs(pattern) do
+        local options = cookbook.options(key, state.edition == "dst")
+        local selected
+        for _, id in ipairs(options) do
+            if list.have(state.stock, id) > (used[id] or 0) then selected = id; break end
         end
-        for _, key in ipairs(options) do
-            local n = math.min(remaining, list.have(stock, key) - (used[key] or 0))
-            if n > 0 then take(key, n); remaining = remaining - n end
-            if remaining == 0 then break end
+        if not selected then
+            selected = options[1]
+            missing = missing + 1
         end
-        if remaining > 0 then take(options[1], remaining) end
+        if not used[selected] then order[#order + 1] = selected end
+        used[selected] = (used[selected] or 0) + 1
     end
-    local needs = {}
-    for _, key in ipairs(order) do needs[#needs + 1] = { key, used[key] } end
-    local card = list.recipe(stock, lang, dish[en and 3 or 2], needs, false)
-    card.id = dish[1]
+    return { used = used, order = order, gap = missing }
+end
+
+local function plan(state, entry)
+    local best
+    for _, pattern in ipairs(entry.patterns) do
+        local candidate = allocation(state, pattern)
+        if not best or candidate.gap < best.gap then best = candidate end
+        if best.gap == 0 then break end
+    end
+    return best
+end
+
+local function can_heal(state)
+    return state.character ~= "wanda" and state.character ~= "wormwood"
+end
+
+-- First minimize the shopping list. Break ties between ready dishes according
+-- to the survivor's current need. Stable book order avoids flickering on ties.
+local function priority(state, entry)
+    local use = entry.use
+    if can_heal(state) and state.health and state.health < 0.7 and use == "heal" then return 5 end
+    if state.hunger and state.hunger < 0.35 then
+        if use == "feast" then return 4 end
+        if use == "food" then return 3 end
+    end
+    if state.sanity and state.sanity < 0.45 then
+        if use == "mind" then return 2 end
+        if use == "taffy" and (state.health or 0) > 0.5 then return 1 end
+    end
+    if type(state.temperature) == "number" and ((state.temperature < 10 and use == "warm")
+        or (state.temperature > 55 and use == "cool")) then return 1 end
+    return 0
+end
+
+local function recipe(state, lang, entry, portions)
+    local en = lang == "en"
+    local needs, used = {}, portions.used
+    for _, key in ipairs(portions.order) do needs[#needs + 1] = { key, used[key] } end
+    local card = list.recipe(state.stock, lang, entry[lang], needs, false)
+    card.id = entry.id
     if card.missing then
-        card.hint = en and "Gather the missing items. Use the number after each slash for this pot."
+        card.hint = en and "Gather the missing food. Use the amount after each slash in the pot."
             or "先补齐缺少的食材。斜杠右边是入锅份数，共四份。"
     else
         card.hint = en and "Use the amount after each slash. Cook all four portions in one crock pot."
@@ -51,30 +77,38 @@ local function recipe(state, lang, dish)
     end
     if used.monstermeat or used.cookedmonstermeat then
         card.note = en and "Use only one piece of monster meat." or "这锅只放一份怪物肉。"
-    elseif state.character == "warly" then
+    elseif entry.use == "heal" and not can_heal(state) then
+        card.note = en and "This survivor cannot heal through food." or "当前角色不能靠食物恢复生命。"
+    elseif state.character == "warly" and entry.use ~= "taffy" then
         card.note = en and "Alternate dishes to avoid repetition." or "轮换菜品，避免重复食用的惩罚。"
+    else
+        card.note = benefits[entry.use][en and 2 or 1]
     end
     return card
 end
 
 return function(state, lang, index)
-    local cards, best = {}, nil
-    for _, dish in ipairs(dishes) do
-        if not (state.character == "wurt" and dish[4]) and not (state.character == "wathgrithr" and not dish[4]) then
-            local card = recipe(state, lang, dish)
-            cards[#cards + 1] = card
-            if not best or (card.missing or 0) < (best.missing or 0)
-                or (not card.missing and not best.missing and card.id == "perogies"
-                    and state.health and state.health < 0.7) then best = card end
+    local menu = cookbook.menu(state)
+    local chosen = menu[index - 1]
+    local portions
+    if chosen then
+        portions = plan(state, chosen)
+    else
+        for _, dish in ipairs(menu) do
+            local option = plan(state, dish)
+            if not portions or option.gap < portions.gap or (option.gap == 0 and portions.gap == 0
+                and priority(state, dish) > priority(state, chosen)) then
+                chosen, portions = dish, option
+            end
         end
     end
-    local chosen = cards[index - 1] or best
-    if not chosen then
+    if not chosen or not portions then
         return { title = lang == "en" and "Cooking" or "烹饪", rows = {},
             hint = lang == "en" and "No suitable recipe." or "暂时没有适合的配方。" }, 1
     end
-    if index == 1 then
-        chosen.title = (lang == "en" and "Try" or "推荐") .. " · " .. chosen.title
+    local card = recipe(state, lang, chosen, portions)
+    if index == 1 or index > #menu + 1 then
+        card.title = (lang == "en" and "Try" or "推荐") .. " · " .. card.title
     end
-    return chosen, #cards + 1
+    return card, #menu + 1
 end

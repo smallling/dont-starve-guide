@@ -51,6 +51,7 @@ def check(edition):
         "scripts/smallling_guide/craft.lua",
         "scripts/smallling_guide/survival.lua",
         "scripts/smallling_guide/kitchen.lua",
+        "scripts/smallling_guide/cookbook.lua",
         "scripts/smallling_guide/field.lua",
     }
     with tempfile.TemporaryDirectory(dir=DIST) as staging:

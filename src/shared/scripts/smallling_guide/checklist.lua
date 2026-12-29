@@ -18,12 +18,34 @@ local names = {
     smallmeat = { "小肉", "Morsels" }, cookedsmallmeat = { "烤小肉", "Cooked morsels" },
     bird_egg = { "鸟蛋", "Eggs" }, bird_egg_cooked = { "煎蛋", "Cooked eggs" },
     drumstick = { "鸡腿", "Drumsticks" }, drumstick_cooked = { "炸鸡腿", "Fried drumsticks" },
+    pumpkin = { "南瓜", "Pumpkin" }, eggplant = { "茄子", "Eggplant" },
+    corn = { "玉米", "Corn" }, corn_cooked = { "爆米花", "Popcorn" },
+    dragonfruit = { "火龙果", "Dragon fruit" }, pomegranate = { "石榴", "Pomegranate" },
+    froglegs = { "蛙腿", "Frog legs" }, butterflywings = { "蝴蝶翅膀", "Wings" },
+    butter = { "黄油", "Butter" }, cave_banana = { "香蕉", "Banana" },
+    eel = { "鳗鱼", "Eel" }, pondeel = { "活鳗鱼", "Live eel" },
+    fish = { "鱼", "Fish" }, pondfish = { "淡水鱼", "Pond fish" }, cutlichen = { "苔藓", "Lichen" },
+    berries_juicy = { "多汁浆果", "Juicy berries" }, kelp = { "海带", "Kelp" },
+    kelp_dried = { "干海带", "Dried kelp" }, fishmeat_small = { "小鱼块", "Fish morsel" },
+    fishmeat = { "鱼肉", "Fish meat" }, acorn = { "桦栗果", "Birchnut" },
+    tomato = { "番茄", "Tomato" }, onion = { "洋葱", "Onion" }, garlic = { "大蒜", "Garlic" },
+    potato = { "土豆", "Potato" }, pepper = { "辣椒", "Pepper" }, fig = { "无花果", "Fig" },
+    asparagus = { "芦笋", "Asparagus" }, goatmilk = { "羊奶", "Goat milk" },
+    watermelon = { "西瓜", "Melon" }, cactus_flower = { "仙人掌花", "Cactus flower" },
+    forgetmelots = { "必忘我", "Forget-me-lots" }, tallbirdegg = { "高脚鸟蛋", "Tallbird egg" },
+    royal_jelly = { "蜂王浆", "Royal jelly" },
 }
 
 local M = {}
 
 function M.label(id, lang)
     local entry = names[id]
+    if not entry then
+        local raw = id:match("^(.+)_cooked$")
+        if raw and names[raw] then
+            return lang == "en" and "Cooked " .. names[raw][2]:lower() or "熟" .. names[raw][1]
+        end
+    end
     return entry and entry[lang == "en" and 2 or 1] or id
 end
 

@@ -168,6 +168,16 @@ counts.monstermeat, counts.berries = 3, 4
 tick()
 expect("肉丸")
 expect("只放一份怪物肉")
+click("index")
+expect("烹饪目录")
+click("next")
+click("choice_5")
+expect("南瓜饼干")
+click("index")
+expect("烹饪目录")
+click("index")
+expect("南瓜饼干")
+click("kitchen")
 health.value = 0.15
 tick()
 expect("生命偏低")
@@ -279,7 +289,7 @@ for _, id in ipairs({ "auto", "craft", "camp", "season", "kitchen", "combat", "c
     local next_button = panel:find("Guide_next")
     if next_button:visible() then
         local initial = root:content()
-        for _ = 1, 12 do
+        for _ = 1, 64 do
             click("next")
             if root:content() == initial then break end
         end

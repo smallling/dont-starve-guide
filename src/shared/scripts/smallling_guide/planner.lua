@@ -3,6 +3,7 @@ local new_opening = require("smallling_guide/opening")
 local craft = require("smallling_guide/craft")
 local survival = require("smallling_guide/survival")
 local kitchen = require("smallling_guide/kitchen")
+local cookbook = require("smallling_guide/cookbook")
 local field = require("smallling_guide/field")
 local nearby = require("smallling_guide/nearby")
 
@@ -105,6 +106,29 @@ function M.view(state, lang, page, index, auto)
     card.page, card.total, card.day = page, total or 1, state.day or "?"
     card.index = index <= card.total and index or 1
     return card
+end
+
+-- Directory pages have ten choices; opening one never changes the tracked task.
+M.page_size = 10
+function M.directory(state, lang, card, section)
+    local item = M.pages[card.page]
+    local total = math.ceil(card.total / M.page_size)
+    section = math.max(1, math.min(section, total))
+    local first = (section - 1) * M.page_size + 1
+    local menu = item.id == "kitchen" and cookbook.menu(state)
+    local choices = {}
+    for i = first, math.min(first + M.page_size - 1, card.total) do
+        local name
+        if menu then
+            name = i == 1 and (lang == "en" and "Suggested dish" or "根据背包推荐") or menu[i - 1][lang]
+        else
+            name = item.show(state, lang, i).title
+        end
+        choices[#choices + 1] = { label = i .. "  " .. name, selected = i == card.index }
+    end
+    return { page = card.page, day = card.day, title = item[lang] .. (lang == "en" and " index" or "目录"),
+        choices = choices, index = section, total = total, rows = {}, hint = "",
+        warning = card.warning, footer = card.warning and card.footer or nil }
 end
 
 return M

@@ -98,7 +98,10 @@ return function(G, controls, lang, key, pages, actions)
             hover = false
             style()
         end
-        b.highlight = function(value) selected = value; style() end
+        b.highlight = function(value, caption_text)
+            selected, title = value, caption_text or title
+            style()
+        end
         b:SetOnClick(fn)
         style()
         return b
@@ -110,6 +113,7 @@ return function(G, controls, lang, key, pages, actions)
     local bar = box(panel, -50, -18, W - 100, 36, palette.header, true)
     bar.name = "Guide_drag"
     local heading = text(panel, -50, -18, 19)
+    local directory = button(panel, "index", en and "Index" or "目录", 57, -18, 64, 36, actions.directory)
     button(panel, "fold", (en and "Hide" or "收起") .. shortcut, 140, -18, 100, 36, actions.fold)
     local tabs = {}
     for i, page in ipairs(pages) do
@@ -120,6 +124,12 @@ return function(G, controls, lang, key, pages, actions)
     local prev = button(panel, "prev", "<", -156, -124, 46, 30, function() actions.step(-1) end)
     local next_button = button(panel, "next", ">", 156, -124, 46, 30, function() actions.step(1) end)
     local title = text(panel, 0, -124, 22)
+    local choices = {}
+    for i = 1, 10 do
+        local x = (i - 1) % 2 == 0 and -90 or 90
+        local y = -168 - 34 * math.floor((i - 1) / 2)
+        choices[i] = button(panel, "choice_" .. i, "", x, y, 174, 30, function() actions.pick(i) end)
+    end
     local rows = {}
     for i = 1, 4 do
         local row = panel:AddChild(Widget("GuideRow" .. i))
@@ -178,12 +188,33 @@ return function(G, controls, lang, key, pages, actions)
 
     local function render(view)
         local day = en and "Day " .. view.day or "第 " .. view.day .. " 天"
-        fit(heading, (en and "Guide  /  " or "生存指南  /  ") .. day .. (en and "    ·  Drag" or "    ·  拖动"), 264, palette.muted)
-        for i, b in ipairs(tabs) do b.highlight(view.page == i) end
         local paging = view.total > 1
+        local has_index = paging or view.choices ~= nil
+        if has_index then
+            directory:Show()
+            directory.highlight(view.choices ~= nil, view.choices and (en and "Back" or "返回") or (en and "Index" or "目录"))
+        else
+            directory:Hide()
+        end
+        local x = has_index and -83 or -50
+        bar:SetSize(has_index and 214 or 280, 36)
+        bar:SetPosition(x, -18, 0)
+        heading:SetPosition(x, -18, 0)
+        local prefix = has_index and (en and "Guide · " or "指南 · ") or (en and "Guide  /  " or "生存指南  /  ")
+        fit(heading, prefix .. day .. (en and "  ·  Drag" or "  ·  拖动"), has_index and 201 or 264, palette.muted)
+        for i, b in ipairs(tabs) do b.highlight(view.page == i) end
         if paging then prev:Show(); next_button:Show() else prev:Hide(); next_button:Hide() end
         local index = paging and ("  " .. view.index .. "/" .. view.total) or ""
         fit(title, view.title .. index, paging and 254 or W - 30, view.urgent and palette.danger or palette.gold)
+        for i, b in ipairs(choices) do
+            local choice = view.choices and view.choices[i]
+            if choice then
+                b.highlight(choice.selected, choice.label)
+                b:Show()
+            else
+                b:Hide()
+            end
+        end
         for i, widgets in ipairs(rows) do
             local row = view.rows[i]
             if row then
@@ -208,6 +239,7 @@ return function(G, controls, lang, key, pages, actions)
             end
         end
         local y = -148 - #view.rows * 26
+        if view.choices then y = -148 - 34 * math.ceil(#view.choices / 2) end
         rule:SetPosition(0, y, 0)
         local message = lines(view.hint)
         for i, label in ipairs(hints) do

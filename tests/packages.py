@@ -2,6 +2,7 @@
 
 import struct
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 from xml.etree import ElementTree
@@ -9,6 +10,62 @@ from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
+SRC = ROOT / "src"
+
+
+def payload(edition, name):
+    """Independently verify the source of each byte in a release artifact."""
+    if name == "modinfo.lua":
+        return (SRC / edition / name).read_bytes() + b"\n" + (SRC / "shared" / name).read_bytes()
+    if name == "modmain.lua":
+        return (SRC / edition / name).read_bytes()
+    return (SRC / "shared" / name).read_bytes()
+
+
+def check_install(folder, edition, staging):
+    mods = staging / "测试游戏 1" / "mods"
+    mods.mkdir(parents=True)
+    target = mods / folder
+    (staging / folder).rename(target)
+    count = 0
+
+    def run(want, game=edition, source=None):
+        nonlocal count
+        cmd = [sys.executable, str(ROOT / "tools/check_install.py"), game, str(mods)]
+        if source is not None:
+            cmd.extend(["--archive", str(source)])
+        before = {p: p.read_bytes() for p in target.rglob("*") if p.is_file()}
+        result = subprocess.run(cmd, capture_output=True, encoding="utf-8")
+        assert result.returncode == (0 if not want else 1), result.stderr
+        assert want in result.stderr and (want or "Files match" in result.stdout), result.stderr
+        assert before == {p: p.read_bytes() for p in target.rglob("*") if p.is_file()}
+        count += 1
+
+    other = "ds" if edition == "dst" else "dst"
+    run("")
+    run("Wrong edition", other)
+    run("Unexpected archive", source=DIST / f"dont-starve-guide-{other}.zip")
+    icon = target / "modicon.tex"
+    data = icon.read_bytes()
+    icon.write_bytes(bytes([data[0] ^ 1]) + data[1:])
+    run("Changed: modicon.tex")
+    icon.write_bytes(data)
+    old = target / "scripts" / "old.lua"
+    old.write_text("-- obsolete", encoding="utf-8")
+    run("Extra script: scripts/old.lua")
+    old.rename(staging / "old.lua")
+    script = target / "scripts" / "smallling_guide" / "guide.lua"
+    script.rename(staging / "missing.lua")
+    run("Missing: scripts/smallling_guide/guide.lua")
+    (staging / "missing.lua").rename(script)
+    name = target / "modinfo.lua"
+    nested = target / folder / "modinfo.lua"
+    nested.parent.mkdir()
+    name.rename(nested)
+    run("Nested mod folder")
+    nested.rename(name)
+    run("")
+    print(f"{edition.upper()} install: {count} read-only folder checks passed", flush=True)
 
 
 def check_icon(xml, tex):
@@ -62,6 +119,9 @@ def check(edition):
                 raise ValueError(f"Bad {edition} archive or unexpected files")
             check_icon(archive.read(f"{folder}/modicon.xml"), archive.read(f"{folder}/modicon.tex"))
             for name in expected:
+                entry = archive.getinfo(name)
+                assert entry.date_time == (1980, 1, 1, 0, 0, 0) and entry.external_attr >> 16 == 0o100644
+                assert archive.read(name) == payload(edition, name.split("/", 1)[1]), name
                 if not name.endswith(".tex"):
                     archive.read(name).decode("utf-8")
             archive.extractall(staging)
@@ -75,6 +135,7 @@ def check(edition):
             cwd=Path(staging) / folder,
             check=True,
         )
+        check_install(folder, edition, Path(staging))
 
 
 if __name__ == "__main__":

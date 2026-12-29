@@ -207,11 +207,11 @@ function M.followup(state, lang)
     if camp.warning then return camp end
     local t = state.temperature
     if type(t) == "number" and t <= 8 then
-        return { title = en and "Warm up" or "优先保暖", rows = {},
+        return { title = en and "Warm up" or "优先保暖", rows = {}, stage = 3,
             hint = en and "Warm up at a fire. Heat a thermal stone before leaving and wear winter gear."
                 or "先在火堆旁取暖。暖石热起来再出门，并穿好保暖装备。" }
     elseif type(t) == "number" and t >= 62 then
-        return { title = en and "Cool down" or "优先降温", rows = {},
+        return { title = en and "Cool down" or "优先降温", rows = {}, stage = 3,
             hint = en and "Leave heat sources. Seek shade or an endothermic fire and use a chilled stone."
                 or "远离热源，在阴凉处或吸热营火旁降温，使用提前冷藏的暖石。" }
     end

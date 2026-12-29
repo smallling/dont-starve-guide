@@ -53,6 +53,12 @@ local s = { edition = "dst", stock = { boards = 2, log = 3, transistor = 1, cuts
 local p = simulate(s, "researchlab2", 1)
 check(p.nodes.log.need == 8 and p.nodes.rocks.need == 6 and p.nodes.goldnugget.need == 2)
 check(p.missing == 12 and p.steps[1].station == "researchlab" and #p.steps == 4)
+s.stock = { rocks = 12, tech = 1 }
+p = simulate(s, "researchlab2", 1)
+check(p.steps[1].key == "cutstone" and p.steps[1].possible == 4)
+s.stock = { rocks = 5, tech = 1 }
+p = simulate(s, "researchlab2", 1)
+check(p.steps[1].key == "cutstone" and p.steps[1].possible == 1)
 s.stock = { rocks = 10, flint = 3 }
 p = simulate(s, "heatrock", 1)
 check(p.nodes.flint.need == 5 and p.nodes.twigs.need == 2 and p.steps[1].key == "pickaxe")

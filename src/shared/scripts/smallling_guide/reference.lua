@@ -83,4 +83,28 @@ M.aliases = {
     alterguardian_phase1 = "天体 月亮boss", malbatross = "信天翁", tent = "睡觉",
 }
 
+-- Purpose terms are secondary to exact names, nicknames and prefab IDs.
+-- The meal column refers to the same benefit used by the cooking planner.
+M.topics = {
+    { "开局 新手 第一天 生存工具 starter tools dayone", "axe pickaxe researchlab backpack torch campfire" },
+    { "科技 科学 解锁 science prototype", "researchlab researchlab2 transistor" },
+    { "精炼 半成品 refine", "boards cutstone rope papyrus fabric limestone transistor" },
+    { "安家 建家 营地 基地 camp base", "firepit researchlab cookpot researchlab2 icebox lightning_rod firesuppressor" },
+    { "过冬 冬天 冬季 取暖 保暖 防寒 winter warm cold", "heatrock winterhat beefalohat earmuffshat firepit campfire", "warm" },
+    { "夏天 夏季 降温 防暑 避暑 cooling summer heat", "heatrock coldfire coldfirepit strawhat icehat firesuppressor", "cool" },
+    { "雨季 春天 春季 防雨 防水 潮湿 rain spring wet", "umbrella eyebrellahat raincoat rainhat" },
+    { "防火 灭火 防雷 fireproof lightning", "firesuppressor lightning_rod" },
+    { "夜晚 黑暗 照明 光源 light darkness night", "torch lantern minerhat molehat campfire firepit" },
+    { "下洞 洞穴 地下 洞口 cave sinkhole", "pickaxe lantern torch minerhat lightbulb" },
+    { "遗迹 梦魇 ruins nightmare", "molehat minerhat lantern footballhat spear healingsalve" },
+    { "出海 航海 风暴 sail storm", "boatrepairkit armor_windbreaker armor_lifejacket chiminea" },
+    { "战斗 武器 打怪 melee weapons", "spear hambat" },
+    { "护甲 防具 防御 armor armour protection", "footballhat armorwood armorgrass" },
+    { "储物 收纳 存放 storage", "backpack treasurechest icebox" },
+    { "食物 保鲜 做饭 烹饪 cooking preservation", "cookpot icebox meatrack birdcage beebox" },
+    { "回血 补血 治疗 受伤 恢复生命 healing health", "healingsalve bandage", "heal" },
+    { "理智 回脑 脑残值 回san sanity", "", "mind taffy" },
+    { "食物 饥饿 饱食度 回饥饿 充饥 吃什么 hunger food", "", "food feast" },
+}
+
 return M

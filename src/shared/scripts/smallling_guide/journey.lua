@@ -68,6 +68,11 @@ end
 local function caves(state, lang)
     local en, stock = lang == "en", state.stock
     local kit = survival.cave(state, lang, 1)
+    if state.cave and state.lit == false and stock.light then
+        kit.hint = en and "Use your light now. Move to a lit area before checking supplies."
+            or "立即点亮随身光源，先退到亮处再整理补给。"
+        return kit, false
+    end
     if not stock.light then
         kit.id = "torch"
         if state.cave and state.lit == false then
@@ -146,7 +151,12 @@ function M.recommend(state, lang)
     if state.cave then return explore(state, lang) end
     local next_task = survival.followup(state, lang)
     if next_task.prepared then return explore(state, lang) end
-    if next_task.next_gear then next_task.id = next_task.next_gear end
+    if next_task.next_gear then
+        next_task.id = next_task.next_gear
+        local name = book.label(next_task.id, lang)
+        next_task.footer = lang == "en" and ("Next · " .. name .. " · Track for supplies")
+            or ("下一步准备" .. name .. "。点「追踪」查看用料。")
+    end
     return next_task, next_task.stage or 2
 end
 
@@ -172,8 +182,14 @@ end
 
 function M.overview(state, lang, current)
     local en = lang == "en"
+    local topic = current.title
+    if current.id then
+        local label = book.label(current.id, lang)
+        if not topic:find(label, 1, true) then topic = topic .. " · " .. label end
+    end
     local card = { title = en and "Survival route" or "生存路线", rows = {}, choices = {},
-        hint = (en and "Now · " or "当前建议 · ") .. current.title }
+        id = current.id, amount = current.amount, hint = (en and "Now · " or "当前建议 · ") .. topic,
+        warning = current.warning, footer = current.warning and current.footer or nil }
     for i = 1, #milestones do
         card.choices[i] = { stage = i, label = i .. "  " .. M.name(state, lang, i), selected = current.stage == i }
     end

@@ -41,11 +41,15 @@ for (const edition of ['ds', 'dst']) {
     verify(click('search'), '查材料来源');
     verify(click('track'), '原料 · 炼金引擎', '缺 16', edition === 'ds' ? '缺 6' : '缺 12');
     verify(run('change', 'boards', 2), '缺 8');
+    verify(click('ingredient_1'), '随身持有', '木头');
+    verify(click('search'), '原料 · 炼金引擎');
     verify(run('language', 'en'), 'Supplies · Alchemy engine', 'Need 8');
     verify(click('fold'), 'Guide F7');
     verify(click('open'), 'Alchemy engine');
     verify(click('track'), 'Search');
     verify(click('submit', '[.*%<script>'), 'No matches');
+    verify(click('filter_food', '回血'), 'Pierogi');
+    verify(click('filter_all', '过冬'), 'Thermal stone');
     verify(click('submit', '猪皮帽'), 'Football helmet');
     verify(click('choice_1'), 'Pig skin');
     verify(click('track'), 'Football helmet × 1');

@@ -131,9 +131,9 @@ return function(G, snapshot, mode, language, pin_key, nearby_mode)
             -- Fall back to compact tips when the host has no screen transform.
             if G.TheSim and G.TheSim.GetScreenSize then
                 local function active() return active_controls(G) == controls end
-                local function command(action, value)
+                local function command(action, value, draft)
                     if not active() then return end
-                    nav:act(action, value)
+                    nav:act(action, value, draft)
                     refresh()
                 end
                 draw, dispose = safe.call("panel setup", new_panel, G, controls, language, key, planner.pages, {

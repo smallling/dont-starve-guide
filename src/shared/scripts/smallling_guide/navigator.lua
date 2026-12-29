@@ -128,7 +128,7 @@ local function pick(self, choice, slot)
         self.established = not self.established
     elseif choice.ref then
         if self.mode == "detail" then
-            if #self.history >= 16 then table.remove(self.history, 1) end
+            if #self.history >= 16 then table.remove(self.history, self.history[1].goal_page and 2 or 1) end
             self.history[#self.history + 1] = { id = self.detail, index = self.index }
         end
         self.detail = choice.ref
@@ -136,7 +136,7 @@ local function pick(self, choice, slot)
     end
 end
 
-function M:act(action, value)
+function M:act(action, value, draft)
     local card = self.last
     if action == "fold" then
         self.section, self.cache, self.last = nil, nil, nil
@@ -147,11 +147,20 @@ function M:act(action, value)
         switch(self, "route")
     elseif action == "search" then
         local prev = self.mode == "detail" and table.remove(self.history)
-        if prev then
+        if prev and prev.goal_page and self.goal then
+            switch(self, "goal", prev.goal_page)
+        elseif prev then
             self.detail = prev.id
             switch(self, "detail", prev.index)
         else
             search(self)
+        end
+    elseif action == "ingredient" and card and self.mode == "goal" then
+        local row = card.rows[value]
+        if row and row.key then
+            self.history = { { goal_page = self.index } }
+            self.detail = row.key
+            switch(self, "detail")
         end
     elseif action == "goal" and self.goal then
         switch(self, "goal")
@@ -174,6 +183,7 @@ function M:act(action, value)
     elseif action == "query" and self.mode == "search" then
         self.query, self.index, self.cache = catalog.clean(value), 1, nil
     elseif action == "filter" and self.mode == "search" then
+        if draft then self.query = catalog.clean(draft) end
         for _, category in ipairs(catalog.categories) do
             if category[1] == value then self.category, self.index = value, 1 end
         end

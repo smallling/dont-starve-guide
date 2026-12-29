@@ -84,6 +84,22 @@ function M.calculate(state, id, quantity, additional)
     end
     local root = plan.nodes[id]
     order(root)
+    -- Independent branches can be prepared in any order. Prefer a batch that
+    -- is possible right now, keeping every prerequisite ahead of its consumer.
+    local best, priority = 1, 0
+    for i, node in ipairs(plan.steps) do
+        local now = node.batches
+        for _, part in ipairs(node.parts) do
+            local material = plan.nodes[part.key]
+            if material.batches > 0 then now = 0; break end
+            now = math.min(now, math.floor(material.have / part.cost))
+        end
+        local rank = now == node.batches and 2 or now > 0 and 1 or 0
+        if not node.station and rank > 0 then rank = rank + 2 end
+        if rank > priority then best, priority = i, rank end
+        node.possible = now
+    end
+    if best > 1 then table.insert(plan.steps, 1, table.remove(plan.steps, best)) end
     plan.have, plan.complete = root.have, root.have >= quantity
     for _, raw in ipairs(plan.raw) do
         if raw.have < raw.need then

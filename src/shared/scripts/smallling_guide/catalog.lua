@@ -26,6 +26,27 @@ local function new_entry(id, kind, zh, en)
     return { id = id, kind = kind, zh = zh, en = en, names = names, uses = {}, parts = {} }
 end
 
+local function add_topics(index, state)
+    for _, topic in ipairs(ref.topics) do
+        local keywords, products, benefits = unpack(topic)
+        local labels = {}
+        for word in keywords:gmatch("%S+") do labels[#labels + 1] = normalize(word) end
+        local function tag(entry)
+            if not entry then return end
+            entry.topics = entry.topics or {}
+            entry.topics[#entry.topics + 1] = labels
+        end
+        if benefits ~= "heal" or state.character ~= "wanda" then
+            for key in products:gmatch("%S+") do tag(index.by_id[key]) end
+            if benefits and (benefits ~= "heal" or state.character ~= "wormwood") then
+                for benefit in benefits:gmatch("%S+") do
+                    for _, entry in ipairs(index.all) do if entry.benefit == benefit then tag(entry) end end
+                end
+            end
+        end
+    end
+end
+
 local function build(state)
     local index = { all = {}, by_id = {} }
     local function add(id, kind, zh, en)
@@ -51,6 +72,7 @@ local function build(state)
     end
     for _, recipe in ipairs(cookbook.menu(state)) do
         local product = add(recipe.id, "food", recipe.zh, recipe.en)
+        product.benefit = recipe.use
         for _, pattern in ipairs(recipe.patterns) do
             for _, group in ipairs(pattern) do
                 for _, key in ipairs(cookbook.options(group, state.edition == "dst")) do connect(product, key) end
@@ -63,6 +85,7 @@ local function build(state)
             entry.boss = boss
         end
     end
+    add_topics(index, state)
     return index
 end
 
@@ -72,7 +95,7 @@ local defaults = {}
 function M.build(state)
     if state.stock.recipe then return build(state) end
     local role = state.character
-    local diet = (role == "wurt" or role == "wathgrithr") and role or "all"
+    local diet = (role == "wurt" or role == "wathgrithr" or role == "wanda" or role == "wormwood") and role or "all"
     local key = safe.region(state) .. "/" .. diet
     if not defaults[key] then defaults[key] = build(state) end
     return defaults[key]
@@ -100,10 +123,10 @@ end
 
 function M.find(index, query, category)
     local q = normalize(M.clean(query))
-    local groups, result = { {}, {}, {} }, {}
+    local groups, result = { {}, {}, {}, {} }, {}
     for _, entry in ipairs(index.all) do
         if not category or category == "all" or category == entry.kind then
-            local rank = 4
+            local rank = 5
             if q == "" then
                 rank = 1
             else
@@ -112,7 +135,15 @@ function M.find(index, query, category)
                     if at then rank = math.min(rank, name == q and 1 or at == 1 and 2 or 3) end
                 end
             end
-            if rank <= 3 then groups[rank][#groups[rank] + 1] = entry end
+            if rank == 5 and #q >= 3 and entry.topics then
+                for _, words in ipairs(entry.topics) do
+                    for _, word in ipairs(words) do
+                        if word:find(q, 1, true) then rank = 4; break end
+                    end
+                    if rank == 4 then break end
+                end
+            end
+            if rank <= 4 then groups[rank][#groups[rank] + 1] = entry end
         end
     end
     for _, group in ipairs(groups) do

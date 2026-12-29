@@ -74,9 +74,11 @@ for _, lang in ipairs({ "zh", "en" }) do
     s.nightmare = "wild"
     check(show().warning and show().stage == 5)
     st.twigs, s.lit = 0, false
-    task(4, "torch")
+    task(4, nil)
     check(show().warning)
     st.minerhat = 1
+    task(4, nil)
+    s.lit = true
     task(5, nil)
     s.nightmare, s.cave, s.lit = nil, false, true
     s.phase = "dusk"
@@ -90,6 +92,9 @@ for _, lang in ipairs({ "zh", "en" }) do
     check(not nav.established and show().choices[2].selected)
     show("pick", 6)
     check(nav.established and show().choices[4].selected)
+    st.backpack = false
+    check(show().choices[4].selected)
+    st.backpack = true
     check(show("pick", 5).index == 5)
     check(show("step", 1).index == 1 and show("step", -1).index == 5)
     check(show("goal").mode == "search")
@@ -113,6 +118,11 @@ for _, lang in ipairs({ "zh", "en" }) do
     local target = show("track")
     check(target.limit == 1 and target.total == 5)
     check(show("plus").quantity == 1 and show("step", 1).index == 2)
+    check(show("ingredient", 1).mode == "detail" and nav.detail == "log")
+    show("step", 1)
+    show("pick", 1)
+    check(show("search").mode == "detail")
+    check(show("search").mode == "goal" and nav.index == 2)
     s.stock = nil
     check(not show().mode and nav.goal and nav.index == 2)
     s.stock = { incomplete = true }
@@ -178,4 +188,9 @@ for _, card in ipairs(pages) do
     end
 end
 check(allocated == 1)
+local boards = { id = "boards", kind = "craft", amount = 2 }
+state.stock = { log = 8 }
+check(goal.cards(state, "zh", boards)[1].hint:find("靠近科学机器"))
+state.stock.tech = 1
+check(goal.cards(state, "zh", boards)[1].hint:find("制作 2 次"))
 print(("Navigator: %d route, goal, warning and history checks passed"):format(checks))

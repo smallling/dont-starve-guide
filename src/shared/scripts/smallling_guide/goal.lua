@@ -32,7 +32,8 @@ end
 
 local function step_card(lang, node, number, balances)
     local en, name = lang == "en", book.label(node.key, lang)
-    local card = { title = number .. " · " .. name .. " x" .. node.batches, rows = {} }
+    local step = en and "Step " .. number or "步骤 " .. number
+    local card = { title = step .. " · " .. name .. " × " .. node.batches, rows = {} }
     for _, part in ipairs(node.parts) do
         local need = node.batches * part.cost
         local have = balances[part.key]
@@ -52,8 +53,14 @@ local function step_card(lang, node, number, balances)
         local part = book.label(card.target, lang)
         card.hint = en and ("Prepare " .. part .. " first. This step makes " .. amount .. " in total.")
             or ("先备齐" .. part .. "。这一步一共能做出 " .. amount .. " 件。")
+    elseif node.station then
+        local station = book.label(node.station, lang)
+        card.hint = en and ("Materials ready. Visit the " .. station .. " to prototype " .. name .. ".")
+            or ("材料已齐。先靠近" .. station .. "，解锁并制作" .. name .. "。")
+        card.note = en and ("Total output · " .. amount) or ("这一步共得到 " .. amount .. " 件。")
     else
-        card.hint = en and ("Materials ready. Craft " .. node.batches .. " time(s) for " .. amount .. " in total.")
+        card.hint = en and ("Materials ready. Craft " .. node.batches .. (node.batches == 1 and " time" or " times")
+            .. " for " .. amount .. " in total.")
             or ("材料已齐，制作 " .. node.batches .. " 次，共得到 " .. amount .. " 件。")
     end
     return card
@@ -88,11 +95,15 @@ local function raw_pages(pages, plan, lang, name)
         else
             card.hint = en and ("Raw materials ready. Make " .. step .. " first.") or ("原料已齐。先做" .. step .. "。")
         end
-        card.note = en and ("Next · " .. step .. " x" .. first.batches .. " · Turn for steps")
-            or ("先做" .. step .. " x" .. first.batches .. "，翻页看制作顺序。")
-        if book.structure(plan.id) and not plan.buffered then
+        if first.possible > 0 and not first.station then
+            card.note = en and ("Can make " .. step .. " x" .. first.possible .. " now · Turn for steps")
+                or ("现在可做" .. step .. " x" .. first.possible .. "，翻页看制作顺序。")
+        elseif book.structure(plan.id) and not plan.buffered then
             card.note = en and ("If needed · " .. step .. " x" .. first.batches .. " first. Turn for steps.")
                 or ("若需新建，先做" .. step .. " x" .. first.batches .. "。翻页看步骤。")
+        else
+            card.note = en and ("Next · " .. step .. " x" .. first.batches .. " · Turn for steps")
+                or ("先做" .. step .. " x" .. first.batches .. "，翻页看制作顺序。")
         end
         pages[#pages + 1] = card
     end

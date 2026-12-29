@@ -44,7 +44,8 @@ local function automatic(state, lang, auto, boss)
         return { title = en and "Survival alert" or "生存预警", hint = auto.title, rows = {}, urgent = true }
     elseif boss and state.phase ~= "night" and not (state.cave and state.lit == false) then
         return field.combat(state, lang, 1)
-    elseif state.cave or (auto.id == "complete" and state.phase == "day") then
+    elseif state.cave or (state.phase == "day" and
+        (auto.id == "complete" or state.established or journey.established(state))) then
         local card, stage = journey.recommend(state, lang)
         card.stage = stage
         return card

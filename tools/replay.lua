@@ -38,7 +38,7 @@ local function mount(self, lang)
     if goal then goal.name = self.catalog.by_id[goal.id][lang] end
     self.update = new_guide("pinned", lang)
     self.root = ui.widget("Controls")
-    local function command(id, value) nav:act(id, value) end
+    local function command(id, value, draft) nav:act(id, value, draft) end
     local function send(id) return function(value) command(id, value) end end
     self.display = new_panel(G, self.root, lang, "F7", planner.pages, {
         active = function() return true end,
@@ -135,7 +135,7 @@ end
 function M:click(id, draft)
     local b = assert(self.root:find("Guide_" .. id), id)
     assert(b:visible() and b.click, id)
-    if id == "submit" then
+    if id == "submit" or (draft and id:match("^filter_")) then
         self.root:find("Guide_query"):SetString(catalog.clean(draft))
     end
     b.click()

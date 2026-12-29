@@ -169,7 +169,7 @@ return function(G, controls, lang, key, pages, actions)
     for i, category in ipairs(catalog.categories) do
         local id = category[1]
         filters[id] = button(tools, "filter_" .. id, category[en and 3 or 2], -144 + (i-1)*72, -195, 68, 28,
-            function() actions.command("filter", id) end)
+            function() actions.command("filter", id, editor.read()) end)
     end
     local details = body:AddChild(Widget("GuideDetails"))
     local choices = {}
@@ -185,6 +185,8 @@ return function(G, controls, lang, key, pages, actions)
         box(row, -16, 0, TRACK, 7, palette.track)
         rows[i] = { root = row, label = text(row, -126, 0, 18), count = text(row, 74, 0, 18),
             fill = box(row, -16, 0, TRACK, 7, palette.gold), status = text(row, 144, 0, 17) }
+        rows[i].link = button(row, "ingredient_" .. i, "", -126, 0, 110, 23,
+            function() actions.command("ingredient", i) end)
     end
     local rule = box(details, 0, 0, W - 32, 1, palette.track)
     local hints = { text(details, 0, 0, 19), text(details, 0, 0, 19), text(details, 0, 0, 19) }
@@ -296,7 +298,15 @@ return function(G, controls, lang, key, pages, actions)
             if row then
                 widgets.root:Show()
                 local colour = row.have >= row.need and palette.ready or palette.gold
-                fit(widgets.label, row.label, 101)
+                if is_goal and row.key then
+                    widgets.label:Hide()
+                    widgets.link.highlight(false, row.label)
+                    widgets.link:Show()
+                else
+                    widgets.link:Hide()
+                    widgets.label:Show()
+                    fit(widgets.label, row.label, 101)
+                end
                 fit(widgets.count, row.have .. " / " .. row.need, 64)
                 local gap = row.need - row.have
                 local status = gap > 0 and ((en and "Need " or "缺 ") .. gap) or (en and "Ready" or "已齐")

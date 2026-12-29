@@ -1,0 +1,13 @@
+{
+  "runtime.version": "Lua 5.1",
+  "runtime.path": ["src/shared/scripts/?.lua", "?.lua", "?/init.lua"],
+  "workspace.checkThirdParty": false,
+  "workspace.ignoreDir": [".tools", "dist"],
+  "diagnostics.globals": [
+    "GLOBAL", "AddClassPostConstruct", "GetModConfigData",
+    "name", "description", "author", "version", "forumthread", "api_version",
+    "dont_starve_compatible", "reign_of_giants_compatible", "shipwrecked_compatible",
+    "hamlet_compatible", "dst_compatible", "client_only_mod", "all_clients_require_mod",
+    "configuration_options"
+  ]
+}

@@ -42,8 +42,11 @@ end
 local stats = { health = meter(), hunger = meter(), sanity = meter() }
 function stats.health:IsDead() return dead end
 function stats.sanity:IsLunacyMode() return lunacy end
-local player = { valid = true }
-player[dst and "replica" or "components"] = stats
+local player = {
+    valid = true,
+    replica = dst and stats or nil,
+    components = not dst and stats or nil,
+}
 function player:IsValid() return self.valid end
 function player:HasTag(tag) return tag == "playerghost" and ghost end
 

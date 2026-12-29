@@ -28,7 +28,7 @@ local cases = {
 }
 for _, case in ipairs(cases) do
     local zh = expect(new_guide(), case[1], 0, case[2])
-    local en = expect(new_guide("guide", "en"), case[1], 0, case[2])
+    local en = assert(expect(new_guide("guide", "en"), case[1], 0, case[2]))
     assert(zh ~= en and not en:find("[^ -~]"), "localization for " .. case[2])
 end
 

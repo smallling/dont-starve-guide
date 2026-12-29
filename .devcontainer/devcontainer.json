@@ -1,19 +1,15 @@
 {
   "name": "饥荒生存指南 · DS + DST",
-  "build": { "dockerfile": "Dockerfile" },
+  "build": {
+    "dockerfile": "Dockerfile"
+  },
   "remoteUser": "vscode",
   "postCreateCommand": "make check",
   "customizations": {
     "vscode": {
-      "extensions": ["sumneko.lua"],
-      "settings": {
-        "Lua.runtime.version": "Lua 5.1",
-        "Lua.workspace.library": ["./src/shared/scripts"],
-        "Lua.workspace.checkThirdParty": false,
-        "Lua.diagnostics.globals": [
-          "GLOBAL", "AddClassPostConstruct", "GetModConfigData"
-        ]
-      }
+      "extensions": [
+        "sumneko.lua"
+      ]
     }
   }
 }

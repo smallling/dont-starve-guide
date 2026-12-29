@@ -4,9 +4,9 @@
 
 **开发预览 0.1.0** · 支持单机版和联机版两个构建目标。已用 Lua 5.1 模拟游戏接口测试，实际游戏中的显示和兼容性仍待[进游戏验证](docs/playtest.md)。
 
-> 第一天，先捡树枝和燧石。各 1 个就能做斧头砍树。
+> 第一天，捡 1 根树枝和 1 块燧石，做把斧头砍树。
 >
-> 天快黑了。留好 2 个树枝和 2 个草，随时能做火把。
+> 天快黑了。留 2 根树枝和 2 份草，随时能做火把。
 
 ## 下载与安装
 
@@ -38,7 +38,9 @@
 
 **GitHub Codespaces** · 在仓库中选择 **Code → Codespaces → Create codespace on main**。[开发容器](.devcontainer/devcontainer.json)提供 Lua 5.1、Python 3、Make 和 Git，首次创建会运行 `make check`。
 
-**Codex Cloud 或 Linux** · 在项目根目录运行下面的命令。需要 Python 3.8+ 和 GNU Make。有 Lua 5.1 和对应的 `luac5.1` 时直接使用。缺少时，[初始化脚本](tools/setup.sh)会校验 Lua 5.1.5 官方源码的 SHA-256，再用 `cc`、`ar` 和 Make 编译到 `.tools/bin/`，无需 sudo。首次下载需要 `curl`、`tar`、`sha256sum` 和访问 `www.lua.org` 的权限。
+**Codex Cloud** · 当前工作区可直接运行 `make check`。要在新的云端环境复用，添加本仓库的 `main` 分支，以 `dont-starve-guide` 为检出目录。在 **Scripts → Install script** 中使用 `make -C /workspace/dont-starve-guide check`。这个项目无需后台服务或开放端口。
+
+**Linux 工具链** · 在项目根目录运行下面的命令。需要 Python 3.8+ 和 GNU Make。有 Lua 5.1 和对应的 `luac5.1` 时直接使用。缺少时，[初始化脚本](tools/setup.sh)会校验 Lua 5.1.5 官方源码的 SHA-256，再用 `cc`、`ar` 和 Make 编译到 `.tools/bin/`，无需 sudo。首次下载需要 `curl`、`tar`、`sha256sum` 和访问 `www.lua.org` 的权限。
 
 ```sh
 make check
@@ -53,6 +55,8 @@ make demo
 | `make check` | 构建、测试规则、解压两个 ZIP 并模拟加载各自的入口 |
 
 [GitHub Actions](.github/workflows/check.yml) 在推送到 `main`、提交 PR 或手动运行时执行相同检查，成功后将两个 ZIP 分开保留 14 天。无需配置项目密钥。
+
+编辑器会读取 [LuaLS 配置](.luarc.json)，按 Lua 5.1 解析游戏提供的全局变量和共享模块。
 
 ## 添加一条提示
 

@@ -17,6 +17,8 @@ def check(edition):
         "scripts/smallling_guide/player.lua",
         "scripts/smallling_guide/guide.lua",
         "scripts/smallling_guide/hud.lua",
+        "scripts/smallling_guide/inventory.lua",
+        "scripts/smallling_guide/opening.lua",
     }
     with tempfile.TemporaryDirectory(dir=DIST) as staging:
         with ZipFile(DIST / f"dont-starve-guide-{edition}.zip") as archive:

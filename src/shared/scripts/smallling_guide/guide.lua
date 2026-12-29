@@ -1,3 +1,5 @@
+local new_opening = require("smallling_guide/opening")
+
 -- Evaluated in priority order. Percentages are fractions, day numbers start at 1.
 local tips = {
     {
@@ -53,42 +55,68 @@ local tips = {
 local DISPLAY_TIME = 8
 local ALERT_COOLDOWN = 45
 
--- Keep timers scoped to this HUD. Nothing is persisted to the player's save.
+-- Keep all history scoped to a single HUD. Never write to the game save.
 return function(mode, language)
     local lang = language == "en" and "en" or "zh"
+    local opening = new_opening(lang)
     local last_day, next_alert = {}, {}
-    local current, expires
+    local current, expires, progress_key, progress_until
 
-    return function(state, now)
-        if state then
-            local at_risk = false
-            for _, tip in ipairs(tips) do
-                local allowed = tip.alert or (not at_risk and mode ~= "alerts" and state.day ~= nil)
-                if allowed and tip.when(state) then
-                    -- During an alert cooldown do not suggest unrelated crafting.
-                    if tip.alert then at_risk = true end
-                    if current == tip and now < expires then
-                        return tip[lang], tip.alert, tip.id
-                    end
-                    local ready
+    return function(state, now, pinned)
+        if not state then
+            current, progress_key = nil, nil
+            return nil
+        end
+
+        -- Remember access to a station even when a warning temporarily covers it.
+        local title, detail, goal
+        if state.stock and state.day and state.phase and mode ~= "alerts"
+            and (pinned or state.day <= 3 or state.phase ~= "day") then
+            title, detail, goal = opening(state.stock, state.phase, state.lit)
+        end
+
+        local at_risk = false
+        for _, tip in ipairs(tips) do
+            -- Static day tips are a fallback for unavailable inventory data.
+            local fallback = not title and not at_risk and mode ~= "alerts" and state.day
+            if (tip.alert or fallback) and tip.when(state) then
+                if tip.alert then
+                    at_risk, progress_key = true, nil
+                end
+                if current == tip and now < expires then
+                    return tip[lang], tip.alert, tip.id
+                end
+                local ready
+                if tip.alert then
+                    ready = now >= (next_alert[tip.id] or 0)
+                else
+                    ready = last_day[tip.id] ~= state.day
+                end
+                if ready then
+                    current, expires = tip, now + DISPLAY_TIME
                     if tip.alert then
-                        ready = now >= (next_alert[tip.id] or 0)
+                        next_alert[tip.id] = now + ALERT_COOLDOWN
                     else
-                        ready = last_day[tip.id] ~= state.day
+                        last_day[tip.id] = state.day
                     end
-                    if ready then
-                        current, expires = tip, now + DISPLAY_TIME
-                        if tip.alert then
-                            next_alert[tip.id] = now + ALERT_COOLDOWN
-                        else
-                            last_day[tip.id] = state.day
-                        end
-                        return tip[lang], tip.alert, tip.id
-                    end
+                    return tip[lang], tip.alert, tip.id
                 end
             end
         end
         current = nil
+        if at_risk or not title then
+            progress_key = nil
+            return nil
+        end
+
+        -- Reopen only for a change that affects the displayed advice.
+        local key = state.day .. "/" .. state.phase .. "/" .. title .. "/" .. detail
+        if key ~= progress_key then
+            progress_key, progress_until = key, now + DISPLAY_TIME
+        end
+        if pinned or now < progress_until then
+            return title, false, goal, detail
+        end
         return nil
     end
 end

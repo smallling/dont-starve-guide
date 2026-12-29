@@ -13,11 +13,14 @@ local function snapshot(controls)
         state.day = clock:GetNumCycles() + 1
         if not (world and world.IsCave and world:IsCave()) then
             state.phase = clock:IsNight() and "night" or clock:IsDusk() and "dusk" or "day"
+            if state.phase == "night" and player.LightWatcher and player.LightWatcher.IsInLight then
+                state.lit = player.LightWatcher:IsInLight()
+            end
         end
     end
-    return state
+    return state, player.components
 end
 
 AddClassPostConstruct("widgets/controls", make_hud(
-    G, snapshot, GetModConfigData("mode"), GetModConfigData("language")
+    G, snapshot, GetModConfigData("mode"), GetModConfigData("language"), GetModConfigData("pin_key")
 ))

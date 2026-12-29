@@ -1,4 +1,5 @@
-local new_guide = dofile("src/shared/scripts/smallling_guide/guide.lua")
+package.path = "src/shared/scripts/?.lua;" .. package.path
+local new_guide = require("smallling_guide/guide")
 
 local passed = 0
 local function expect(guide, state, time, expected)
